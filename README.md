@@ -1,173 +1,158 @@
-# EPL Results Prediction
+# European Football Forecasting & Analytics
 
-**Current project stage:** Data acquisition, preparation, exploratory data analysis, and baseline modeling (Milestone 2). This repository implements a reproducible workflow for integrating Premier League match and transfer data, exploring relationships with final-season points, and evaluating simple baseline predictions. More advanced regression and team-strength modeling are planned for Milestone 3.
+This repository contains the research workflow and the first functional draft of **PitchIQ**, an interactive football forecasting and model-analysis application. The verified implementation predicts English Premier League end-of-season points from early current-season performance, previous-season performance, and summer transfer activity.
 
-## Project overview and goals
+The project began as an ISyE 4031 Regression and Forecasting study. Its original Elastic Net, Ridge, and Lasso experiments, academic notebooks, data pipeline, and statistical diagnostics remain preserved alongside the application.
 
-The broader project investigates **how accurately a Premier League club's final season points can be predicted from its prior-season characteristics, summer transfer activity, and performance early in the current season**.
+## Current capabilities
 
-Our primary forecasting setup makes predictions **after each club's first 10 league matches**. The planned predictors include performance from the **last 10 matches of the previous season**, performance from the **first 10 matches of the current season**, and activity in the **preceding summer transfer window**. The intended prediction target is the club's **final league points** at the end of the season.
+- Reproducible match and transfer-data preparation through the existing `soccer_data` package.
+- Configurable first-5-to-20 current-season and final-5-to-20 previous-season match windows.
+- Experiment A, B, and C feature presets plus individual predictor selection.
+- Elastic Net, Ridge, and Lasso with standardized predictors, season-grouped validation, and `GridSearchCV` tuning.
+- Cached Premier League forecasts for the 2023/24–2025/26 test seasons.
+- League tables, team exploration, feature contributions, model comparisons, and statistical diagnostics.
+- Extensible league metadata for La Liga, Bundesliga, Serie A, and Ligue 1 without presenting unvalidated predictions.
 
-The overall goals are to:
+## Application pages
 
-1. Combine match statistics and transfer activity into an analysis-ready team-season dataset.
-2. Examine the relationships between historical performance, early-season results, team resources, and final points.
-3. Evaluate predictive performance against simple baselines using chronological validation, then investigate whether additional performance and transfer features improve prediction accuracy.
+1. **League Forecast** — season KPIs, forecast standings, actual-versus-predicted points, club errors, and error distributions.
+2. **Team Explorer** — club history, algorithm comparisons, cutoff statistics, promotion status, and standardized feature contributions.
+3. **Model Comparison** — permanent research reference, active custom configuration, original experiments, regularization comparisons, seasonal performance, promoted-team performance, and coefficients.
+4. **Statistical Diagnostics** — out-of-fold residual plots, Q-Q plot, predictor correlations, seasonal and within-club dependence checks, histogram, and standardized coefficients.
 
-Although the project focuses on the English Premier League (EPL), the data-preparation pipeline accepts configurable seasons, match windows, and compatible input data from other leagues.
+## Modeling methodology
 
-## Scope of this repository
+The application preserves the research design:
 
-The repository covers data collection, cleaning, feature engineering, dataset integration, exploratory analysis, and baseline evaluation. The standard EPL configuration uses data from 2015/16–2025/26, reserving the first season for historical context and producing 200 club-season observations across 2016/17–2025/26, with 49 columns.
+- Development seasons: 2016/17–2022/23.
+- Test seasons: 2023/24–2025/26.
+- Seven leave-one-season-out validation folds, each holding out a complete development season.
+- MSE as the hyperparameter-selection criterion.
+- `StandardScaler` fitted inside every training fold.
+- Remaining-season points as the response:
 
-Exploratory analysis examines promotion status, early-season points, and transfer spending. Baseline evaluation compares previous-season points with a training-mean reference using chronological testing. Multiple regression and Bradley–Terry modeling remain future work.
+  ```text
+  Remaining_Points = EOS_Total_Points - Curr_Points
+  Predicted_Final_Points = Curr_Points + Predicted_Remaining_Points
+  ```
 
-## Data sources
+- Development-only hyperparameter selection; test results are not used to refit models.
+- The validation design is season-grouped for consistency with the research project but is not strictly chronological.
 
-| Source | Content | Access |
-| --- | --- | --- |
-| [Understat](https://understat.com/) | Match results and team-match performance statistics, including expected goals and expected points | Existing prepared match workbook or direct download through the `understatapi` Python package |
-| [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data) | Season-level club/player transfer records derived from Transfermarkt | Existing prepared transfer workbook or manually downloaded season CSVs |
+The original 10/10-match Elastic Net Experiment C reference reproduces approximately:
 
-For reproducibility, keep the source files and their provenance (source URLs, season coverage, retrieval date, and ideally source commit) alongside your local run notes. **Fresh upstream downloads may differ from an earlier dataset snapshot.**
+| Metric | Value |
+|---|---:|
+| Test MSE | 82.026 |
+| Test MAE | 7.523 |
+| Test RMSE | 9.057 |
+| Alpha | 0.825 |
+| L1 ratio | 0.05 |
 
-## Repository layout
+These values are calculated by the reusable model implementation and are not hardcoded application outputs.
 
-```text
-epl_results_prediction/
-├── README.md
-├── pyproject.toml
-├── .gitignore
-├── src/
-│   └── soccer_data/
-│       ├── __init__.py
-│       ├── pipeline.py       # Configuration, data inputs, cleaning and merging
-│       └── cli.py            # Command-line execution
-├── notebooks/                # Supplementary exploration and data inspection
-|   ├── README.md
-│   ├── match_data_download.ipynb
-│   ├── transfer_data_download.ipynb
-│   ├── file_merge.ipynb
-│   ├── milestone1_EDA.ipynb
-│   ├── milestone2_EDA.ipynb
-│   └── baseline_evaluation.ipynb
-├── data/
-│   ├── raw/                  # Included EPL source workbooks
-│   │   ├── epl_match_data.xlsx
-│   │   ├── epl_transfer_data.xlsx
-│   │   └── external/         # Manually downloaded season transfer CSVs
-│   ├── reference/            # Reference output for checking reproducibility
-│   └── processed/            # Optional processed exports
-├── outputs/                  # Pipeline output files
-└── tests/
-    └── test_reference.py     # Reference comparison and configuration tests
-```
+## Installation
 
-**Note:** The EPL source workbooks are included in the repository for Workflow A. Check the upstream data sources’ reuse terms before redistributing third-party data.
-
-## Data pipeline
-
-The pipeline follows the same steps regardless of where the input files originate:
-
-1. **Load match records:** read an existing Excel workbook with `Match Data` and `Season Results Data` worksheets, or retrieve match information from Understat.
-2. **Load transfer records:** read an existing prepared transfer workbook, or process locally downloaded annual transfer CSVs from the external repository.
-3. **Prepare match features:** aggregate team-match performance over the selected previous-season and current-season match windows.
-4. **Prepare transfer features:** summarize transfers by club, season, and window; carry forward the summer-window measures needed for the team-season table.
-5. **Standardize and merge:** reconcile club names across sources and join the match, transfer, and final-season results information by team and season.
-6. **Export and check:** write the merged `.xlsx` or `.csv` file and optionally run the automated reference tests.
-
-### Installation (both workflows)
-
-From a Windows PowerShell terminal (for example, in VS Code):
+Python 3.10 or newer is required.
 
 ```powershell
 git clone https://github.com/MichaelKolby1/epl_results_prediction.git
 cd epl_results_prediction
 python -m venv .venv
-python -m pip install -e ".[download,test]"
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dashboard,test]"
 ```
 
-Run commands from the repository root. To see the available pipeline arguments, run `soccer-data-merge --help`.
-
-### Workflow A — Use the existing EPL datasets
-
-1. Confirm the included EPL input files are present:
-
-   ```text
-   data/raw/epl_match_data.xlsx
-   data/raw/epl_transfer_data.xlsx
-   ```
-
-   The files are provided with the repository; no additional download is needed for this workflow.
-
-2. Run:
-
-   ```powershell
-   soccer-data-merge --matches data/raw/epl_match_data.xlsx --transfers data/raw/epl_transfer_data.xlsx --league EPL --transfer-league "Premier League" --start-year 2015 --end-year 2025 --previous-matches 10 --current-matches 10 --output outputs/epl_merged_data.xlsx
-   ```
-
-3. Find the generated workbook at `outputs/epl_merged_data.xlsx` (**200 rows, 49 columns** for the original data snapshot). To run the tests, ensure the reference workbook is present at `data/reference/epl_merged_data.xlsx`, then run:
-
-   ```powershell
-   python -m pytest -q
-   ```
-
-To test another EPL time frame without downloading more data, change the start/end years and output filename. For example:
+Add the optional `download` dependency when collecting fresh Understat data:
 
 ```powershell
-soccer-data-merge --matches data/raw/epl_match_data.xlsx --transfers data/raw/epl_transfer_data.xlsx --league EPL --transfer-league "Premier League" --start-year 2018 --end-year 2022 --previous-matches 10 --current-matches 10 --output outputs/epl_2018_2022.xlsx
+python -m pip install -e ".[dashboard,download,test]"
 ```
 
-### Workflow B — Use newly collected data
+## Launch the application
 
-1. Download one `YYYY.csv` transfer file per season from the appropriate league directory in [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data). Put the files in `data/raw/external/` (for example, `2020.csv` through `2023.csv` for input seasons 2020–2023). Check the `league` field in the CSVs for the exact label to supply to `--transfer-league`.
+From the repository root:
 
-2. Download Understat match data *and* merge the transfer CSVs in one command. For example, for La Liga:
+```powershell
+streamlit run soccer_app/streamlit_app.py
+```
 
-   ```powershell
-   soccer-data-merge --download-matches --league La_liga --transfer-csv-dir data/raw/external --transfer-league "La Liga" --start-year 2020 --end-year 2023 --previous-matches 10 --current-matches 10 --output outputs/laliga_2020_2023.xlsx
-   ```
+The initial load tunes the original research model. Models and processed datasets are subsequently cached using configuration-dependent keys. Sidebar changes remain pending until **Run model** is selected.
 
-   Replace the league ID, transfer-league label, and years with those available in your source data. Use `--club-map PATH` if club names differ across sources. The pipeline does **not** download transfer CSVs automatically.
+## Repository layout
 
-3. Inspect the generated file in `outputs/`, checking seasons, club names, and missing values. Other leagues and fresh downloads have not been fully verified against a reference output.
+```text
+epl_results_prediction/
+├── soccer_app/                  # Streamlit presentation layer
+│   ├── pages/                   # Four dashboard pages
+│   ├── config.py                # Centralized branding
+│   ├── services.py              # Streamlit data/model caches
+│   ├── sidebar.py               # Persistent global configuration
+│   └── streamlit_app.py         # Application entry point
+├── src/
+│   ├── soccer_data/             # Existing data collection and merge pipeline
+│   └── soccer_models/           # Reusable configurations, tuning, forecasts, diagnostics
+├── notebooks/
+│   ├── data_prep_and_eda/       # Data preparation and exploratory research
+│   ├── primary_models/          # Regularized regression and diagnostics
+│   └── additional_models/       # Gradient boosting and MLP experiments
+├── data/
+│   ├── raw/                     # Bundled EPL source workbooks
+│   └── reference/               # Verified reference output
+├── outputs/                     # Generated merged datasets
+├── tests/                       # Pipeline and modeling regression tests
+├── .streamlit/config.toml       # Shared dark theme
+└── pyproject.toml
+```
 
-If you already have a compatible match workbook, use `--matches PATH` instead of `--download-matches`. If you already have a prepared transfer workbook, use `--transfers PATH` instead of `--transfer-csv-dir`.
+## Data pipeline
 
+The `soccer_data` package combines Understat match data with Transfermarkt-derived transfer records. It supports configurable source seasons, current/previous match windows, league identifiers, transfer-league labels, and club-name mappings.
 
-**Validation status:** the standard EPL reference workflow has been tested. Direct-download behavior and complete cross-league reproduction depend on third-party availability, source schema, and club-name mappings; they have not been fully validated for every alternative league and year range.
+Rebuild the original 10/10 EPL dataset:
 
-## Command-line arguments
+```powershell
+soccer-data-merge `
+  --matches data/raw/epl_match_data.xlsx `
+  --transfers data/raw/epl_transfer_data.xlsx `
+  --league EPL `
+  --transfer-league "Premier League" `
+  --start-year 2015 `
+  --end-year 2025 `
+  --previous-matches 10 `
+  --current-matches 10 `
+  --output outputs/epl_merged_data.xlsx
+```
 
-| Argument | Description |
-| --- | --- |
-| `--matches PATH` | Existing match workbook containing `Match Data` and `Season Results Data` |
-| `--download-matches` | Download match data directly from Understat instead |
-| `--transfers PATH` | Existing prepared transfer Excel workbook |
-| `--transfer-csv-dir PATH` | Directory of manually downloaded annual transfer CSVs |
-| `--league ID` | Understat league identifier; default `EPL` |
-| `--transfer-league NAME` | League label used in the transfer records |
-| `--start-year`, `--end-year` | Inclusive starting years of input seasons; require at least two seasons |
-| `--previous-matches` | Number of matches summarized from the previous season |
-| `--current-matches` | Number of matches summarized from the current season |
-| `--club-map PATH` | Optional JSON mapping of transfer-source to match-source club names |
-| `--output PATH` | Output `.xlsx` or `.csv` path |
+Changing either match-window slider in the application rebuilds the team-season aggregates from the match-level workbook. The static 10/10 artifact is used for the verified research default.
 
-Provide one primary input option per source. If both are supplied, `--download-matches` takes priority over `--matches`, and `--transfer-csv-dir` takes priority over `--transfers`.
+## Testing
 
-## Dataset limitations and considerations
+```powershell
+python -m pytest -q
+```
 
-- **League and year availability:** Understat and the transfer-data collection do not necessarily offer the same leagues or years. Missing source seasons can limit the usable period.
-- **Transfer-data missingness:** reported transfer fees and player market valuations are sometimes unavailable. In the original EPL collection, approximately **6.77% of transfer fees** and **4.09% of player market values** are missing; these should not automatically be interpreted as zero.
-- **Names and identifiers:** club names may differ across Understat and transfer records. Unresolved name differences can result in unmatched transfer features.
-- **Promoted clubs:** clubs without Premier League results from the preceding season lack directly comparable previous-season top-flight performance. The standard EPL preparation uses league averages for missing prior-season measures.
-- **Official points adjustments:** final standings points can differ from points totaled from match outcomes because of disciplinary deductions or other adjustments. The pipeline uses the provided season-results data for final points.
-- **Source updates and coverage quality:** third-party corrections, scraping gaps, incomplete seasons, and changing upstream formats may affect newly retrieved records and reproducibility.
+The tests verify the reference data merge, configurable match windows, season-grouped folds, research preset sizes, original Elastic Net metrics, contribution reconstruction, redundancy warnings, and league gating.
 
-## Next stage: predictive modeling
+## Multi-league roadmap
 
-Milestone 2 established a reproducible dataset, exploratory findings, and preliminary baseline results. Milestone 3 will investigate multiple regression models incorporating early-season performance, promotion status, and potentially transfer activity. We will also explore Bradley–Terry models for estimating relative team strengths from head-to-head results. These approaches will be compared with the existing baseline using chronological evaluation, MSE, MAD, and residual diagnostics, with particular attention to newly promoted teams.
-## Attribution
+The source architecture includes identifiers for the five major European leagues available through Understat and the referenced transfer-data repository. Only the Premier League is currently marked operational. Additional leagues require validated source overlap, club-name mappings, promoted-club handling, league-size history, and league-specific reference models before they can be enabled.
 
-- Match and performance statistics: [Understat](https://understat.com/), accessed through `understatapi` or prepared workbooks.
-- Transfers: [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data), a Transfermarkt-derived data collection. Consult the upstream source for its methodology, coverage, and reuse terms.
+The application does not hardcode 20 clubs or 38 matches into its modeling core. Dashboard match totals are read from source data, and unsupported leagues are clearly marked as roadmap items rather than being assigned fabricated forecasts.
+
+## Known limitations
+
+- Official tie-break procedures are not modeled; displayed league positions rank points with club name as a deterministic fallback.
+- No licensed club-crest asset set is bundled. The Team Explorer uses neutral generated badges.
+- Transfer fees and valuations can be missing or revised upstream.
+- The five non-EPL league pipelines are configured but not yet validated or exposed as operational.
+- Saved custom configurations are session-scoped in this initial draft.
+- Dynamic window training requires the bundled raw EPL match and transfer workbooks.
+
+## Data sources
+
+- Match and performance statistics: [Understat](https://understat.com/), accessed through `understatapi` or the prepared workbook.
+- Transfer records: [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data), organized by league and season and derived from Transfermarkt.
+
+Check upstream reuse terms, retrieval dates, and source versions before redistributing third-party data or deploying the application publicly.
