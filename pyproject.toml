@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "soccer-data-merge-pipeline"
-version = "0.2.0"
-description = "Notebook-faithful soccer team-season data merging (pre-modeling stage)"
+name = "soccer-forecasting-dashboard"
+version = "0.3.0"
+description = "European football forecasting research, modeling, and Streamlit analytics dashboard"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
@@ -20,7 +20,26 @@ dependencies = [
 [project.optional-dependencies]
 download = ["understatapi>=0.6"]
 test = ["pytest>=8"]
-dashboard = ["streamlit>=1.40", "plotly>=5.20"]
+dashboard = ["streamlit>=1.60", "plotly>=5.20"]
+notebooks = [
+    "jupyterlab>=4",
+    "ipykernel>=6",
+    "ipython>=8",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+    "understatapi>=0.6",
+]
+all = [
+    "jupyterlab>=4",
+    "ipykernel>=6",
+    "ipython>=8",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+    "understatapi>=0.6",
+    "pytest>=8",
+    "streamlit>=1.60",
+    "plotly>=5.20",
+]
 
 [project.scripts]
 soccer-data-merge = "soccer_data.cli:main"

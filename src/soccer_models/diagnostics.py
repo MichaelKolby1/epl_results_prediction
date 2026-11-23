@@ -29,7 +29,7 @@ def residuals_vs_fitted(result: ModelResult, include_lowess: bool = True) -> go.
             "Residual": "Residual (actual - predicted)",
         },
     )
-    figure.add_hline(y=0, line_dash="dash", line_color="white")
+    figure.add_hline(y=0, line_dash="dash", line_color="#64748b")
     if include_lowess:
         smoothed = lowess(
             data["Residual"],
@@ -124,7 +124,7 @@ def residuals_by_season(result: ModelResult) -> go.Figure:
             line={"color": RED},
         )
     )
-    figure.add_hline(y=0, line_dash="dash", line_color="white")
+    figure.add_hline(y=0, line_dash="dash", line_color="#64748b")
     figure.update_layout(title="Out-of-fold residual distributions by season")
     return figure
 
@@ -146,8 +146,8 @@ def lagged_residuals(result: ModelResult) -> go.Figure:
             "Residual": "Residual in current EPL season",
         },
     )
-    figure.add_hline(y=0, line_dash="dash", line_color="white")
-    figure.add_vline(x=0, line_dash="dash", line_color="white")
+    figure.add_hline(y=0, line_dash="dash", line_color="#64748b")
+    figure.add_vline(x=0, line_dash="dash", line_color="#64748b")
     figure.update_layout(
         title=f"Within-club consecutive-season residuals ({len(lagged)} pairs)"
     )
@@ -162,7 +162,7 @@ def residual_histogram(result: ModelResult) -> go.Figure:
         marginal="box",
         labels={"Residual": "Residual (actual - predicted)"},
     )
-    figure.add_vline(x=0, line_dash="dash", line_color="white")
+    figure.add_vline(x=0, line_dash="dash", line_color="#64748b")
     figure.update_layout(title="Out-of-fold residual distribution")
     return figure
 
@@ -183,7 +183,7 @@ def coefficient_figure(result: ModelResult) -> go.Figure:
             ),
         )
     )
-    figure.add_vline(x=0, line_color="white")
+    figure.add_vline(x=0, line_color="#64748b")
     figure.update_layout(
         title="Standardized regression coefficients",
         xaxis_title="Coefficient",

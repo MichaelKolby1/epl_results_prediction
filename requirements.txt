@@ -1,0 +1,2 @@
+# Complete development, notebook, modeling, testing, and dashboard environment.
+-e .[all]

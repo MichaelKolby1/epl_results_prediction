@@ -2,7 +2,7 @@
 
 APP_NAME = "European Football Forecasting & Analytics"
 APP_SUBTITLE = "European Football Forecasting & Analytics"
-APP_CODENAME = "PitchIQ"
+APP_CODENAME = "Name TBD"
 APP_ICON = "⚽"
 
 COLORS = {
@@ -15,5 +15,6 @@ COLORS = {
     "blue": "#4c9aff",
     "red": "#ff6b6b",
     "amber": "#f5b942",
+    "purple": "#c084fc",
     "grid": "rgba(158, 177, 195, 0.18)",
 }

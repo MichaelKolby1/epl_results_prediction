@@ -14,12 +14,12 @@ from .config import APP_CODENAME, APP_SUBTITLE
 
 def page_header(title: str, description: str, eyebrow: str | None = None) -> None:
     st.markdown(
-        f'<div class="pitchiq-eyebrow">{escape(eyebrow or APP_CODENAME)}</div>',
+        f'<div class="app-eyebrow">{escape(eyebrow or APP_CODENAME)}</div>',
         unsafe_allow_html=True,
     )
     st.title(title)
     st.markdown(
-        f'<div class="pitchiq-subtitle">{escape(description)}</div>',
+        f'<div class="app-subtitle">{escape(description)}</div>',
         unsafe_allow_html=True,
     )
 
@@ -31,7 +31,6 @@ def configuration_chips(config: DashboardConfig) -> None:
         league.display_name,
         season_label(config.evaluation_season),
         training.algorithm,
-        training.preset,
         f"{len(training.model_features)} predictors",
         f"Current {training.current_window} matches",
         f"Previous {training.previous_window} matches",
@@ -53,5 +52,6 @@ def app_footer() -> None:
     st.divider()
     st.caption(
         f"{APP_CODENAME} prototype · {APP_SUBTITLE} · Forecast positions use points "
-        "ordering and do not model official tie-break procedures."
+        "ordering and do not model official tie-break procedures. Club and league marks "
+        "are shown for identification only; no endorsement is implied."
     )

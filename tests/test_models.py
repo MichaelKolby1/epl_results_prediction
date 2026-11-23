@@ -1,7 +1,12 @@
-"""Reference and configuration tests for the reusable modeling package."""
+"""Reference, configuration, and dashboard integration tests."""
 
+import pandas as pd
+import plotly.graph_objects as go
 import pytest
 
+from soccer_app.assets import CLUB_CREST_FILES, club_crest_path, league_logo_path
+from soccer_app.pages.league_forecast import _forecast_table
+from soccer_app.styles import PLOTLY_CONFIG, style_figure
 from soccer_models.config import (
     DEFAULT_TRAINING_CONFIG,
     LEAGUES,
@@ -55,6 +60,58 @@ def test_original_elastic_net_reference_is_reproduced(reference_result):
     assert reference_result.test_metrics["MSE"] == pytest.approx(82.0263704, abs=1e-4)
     assert reference_result.test_metrics["MAE"] == pytest.approx(7.5233948, abs=1e-4)
     assert reference_result.test_metrics["RMSE"] == pytest.approx(9.0568411, abs=1e-4)
+
+
+def test_full_sample_predictions_are_available_for_dashboard(reference_data, reference_result):
+    assert len(reference_result.all_predictions) == len(reference_data) == 200
+    assert reference_result.all_predictions["Season"].unique().tolist() == list(
+        range(2016, 2026)
+    )
+    assert set(reference_result.all_predictions["Evaluation_Set"]) == {
+        "Season-held-out development",
+        "Test",
+    }
+
+
+def test_premier_league_assets_cover_every_sample_club(reference_data):
+    sample_clubs = set(reference_data["Team"].unique())
+    assert sample_clubs == set(CLUB_CREST_FILES)
+    assert all(league_logo_path(league_key).is_file() for league_key in LEAGUES)
+    assert all(club_crest_path(club).is_file() for club in sample_clubs)
+
+
+def test_forecast_standings_are_emitted_as_an_html_table(monkeypatch):
+    rendered: list[str] = []
+    monkeypatch.setattr(
+        "soccer_app.pages.league_forecast.st.html", rendered.append
+    )
+    predictions = pd.DataFrame(
+        [
+            {
+                "Team": "Arsenal",
+                "Predicted_Position": 1,
+                "Predicted_Final_Points": 85.5,
+                "EOS_Total_Points": 84,
+                "Actual_Position": 2,
+                "Position_Difference": -1,
+            }
+        ]
+    )
+    _forecast_table(predictions, observed_matches=10, league_key="premier_league")
+    assert len(rendered) == 1
+    assert "<table" in rendered[0]
+    assert "<thead>" in rendered[0]
+    assert "<tbody>" in rendered[0]
+    assert "</table>" in rendered[0]
+
+
+def test_dashboard_plots_keep_hover_but_disable_view_manipulation():
+    figure = style_figure(go.Figure(go.Scatter(x=[1, 2], y=[2, 3])))
+    assert figure.layout.dragmode is False
+    assert figure.layout.xaxis.fixedrange is True
+    assert figure.layout.yaxis.fixedrange is True
+    assert PLOTLY_CONFIG["displayModeBar"] is False
+    assert PLOTLY_CONFIG["scrollZoom"] is False
 
 
 def test_feature_contributions_reconstruct_remaining_prediction(

@@ -1,1 +1,1 @@
-"""PitchIQ dashboard pages."""
+"""Soccer forecasting dashboard pages."""

@@ -1,76 +1,118 @@
-# European Football Forecasting & Analytics
+# Soccer Forecasting Dashboard - European Football Forecasting & Analytics
 
-This repository contains the research workflow and the first functional draft of **PitchIQ**, an interactive football forecasting and model-analysis application. The verified implementation predicts English Premier League end-of-season points from early current-season performance, previous-season performance, and summer transfer activity.
+The Soccer Forecasting Dashboard (name TBD) is an end-to-end football forecasting project developed for ISyE 4031
+Regression and Forecasting. It combines reproducible data preparation, exploratory
+analysis, regularized regression research, nonlinear benchmark models, statistical
+diagnostics, and an interactive Streamlit dashboard for presenting model results.
 
-The project began as an ISyE 4031 Regression and Forecasting study. Its original Elastic Net, Ridge, and Lasso experiments, academic notebooks, data pipeline, and statistical diagnostics remain preserved alongside the application.
+The validated implementation forecasts English Premier League final points and expected
+finishing positions from early current-season performance, previous-season performance,
+promotion status, and summer transfer activity. La Liga, Bundesliga, Serie A, and Ligue 1
+are represented in the interface as planned leagues but remain disabled until their data
+pipelines and models are validated.
 
-## Current capabilities
+## Current Project Status
 
-- Reproducible match and transfer-data preparation through the existing `soccer_data` package.
-- Configurable first-5-to-20 current-season and final-5-to-20 previous-season match windows.
-- Experiment A, B, and C feature presets plus individual predictor selection.
-- Elastic Net, Ridge, and Lasso with standardized predictors, season-grouped validation, and `GridSearchCV` tuning.
-- Cached Premier League forecasts for the 2023/24–2025/26 test seasons.
-- League tables, team exploration, feature contributions, model comparisons, and statistical diagnostics.
-- Extensible league metadata for La Liga, Bundesliga, Serie A, and Ligue 1 without presenting unvalidated predictions.
+- Premier League modeling and dashboard pipeline operational.
+- Elastic Net, Ridge, and Lasso implemented with standardized predictors.
+- Default model configuration: Elastic Net with 10 current-season matches and 10
+  previous-season matches.
+- Default predictor set combines current performance, previous performance, promotion
+  status, and summer transfer activity.
+- Development period: 2016/17-2022/23.
+- Test period: 2023/24-2025/26.
+- Seven leave-one-season-out development folds with MSE-based hyperparameter selection.
+- Baseline, predictor-scope, promoted-team, gradient boosting, MLP, and regression
+  diagnostic notebooks retained for research reproducibility.
+- Dashboard supports configurable seasons, match windows, algorithms, and predictors.
 
-## Application pages
+## Dashboard Workflow
 
-1. **League Forecast** — season KPIs, forecast standings, actual-versus-predicted points, club errors, and error distributions.
-2. **Team Explorer** — club history, algorithm comparisons, cutoff statistics, promotion status, and standardized feature contributions.
-3. **Model Comparison** — permanent research reference, active custom configuration, original experiments, regularization comparisons, seasonal performance, promoted-team performance, and coefficients.
-4. **Statistical Diagnostics** — out-of-fold residual plots, Q-Q plot, predictor correlations, seasonal and within-club dependence checks, histogram, and standardized coefficients.
+The dashboard opens on Model Configuration. Users select a league, forecast season,
+regularized regression algorithm, match windows, and predictor set before running a
+model. Results pages remain unavailable until a valid model has been generated.
 
-## Modeling methodology
+After a successful run, the same configuration cannot be run again unless a model input
+changes. The configuration remains available across page navigation, and a
+**View League Forecast** action provides the recommended next step.
 
-The application preserves the research design:
+The dashboard contains five top-level pages:
 
-- Development seasons: 2016/17–2022/23.
-- Test seasons: 2023/24–2025/26.
-- Seven leave-one-season-out validation folds, each holding out a complete development season.
-- MSE as the hyperparameter-selection criterion.
-- `StandardScaler` fitted inside every training fold.
-- Remaining-season points as the response:
+1. **Model Configuration** - league and season selection, Elastic Net/Ridge/Lasso,
+   current and previous match windows, predefined or manually adjusted predictors, and a
+   live configuration summary.
+2. **League Forecast** - evaluation metrics, season selection, predicted standings with
+   club marks, and actual-versus-predicted final-points views.
+3. **Team Explorer** - club and season selection, full-sample prediction history,
+   understandable model inputs, and predictor contributions for the selected forecast.
+4. **Model Comparison** - active-versus-reference metrics, predictor-set benchmarks,
+   regularization comparisons, forecast detail, standardized coefficients, and a
+   highlighted shared evaluation design.
+5. **Statistical Diagnostics** - out-of-fold residual form, normality, dependence, and
+   predictor-correlation checks with contextual methodology guidance in each tab.
 
-  ```text
-  Remaining_Points = EOS_Total_Points - Curr_Points
-  Predicted_Final_Points = Curr_Points + Predicted_Remaining_Points
-  ```
+The interface uses a dark football-inspired design, state-controlled navigation, local
+league and club assets, and cached model results keyed by the selected configuration.
 
-- Development-only hyperparameter selection; test results are not used to refit models.
-- The validation design is season-grouped for consistency with the research project but is not strictly chronological.
+## Modeling Approach
 
-The original 10/10-match Elastic Net Experiment C reference reproduces approximately:
+The primary models predict remaining-season points:
 
-| Metric | Value |
-|---|---:|
-| Test MSE | 82.026 |
-| Test MAE | 7.523 |
-| Test RMSE | 9.057 |
-| Alpha | 0.825 |
-| L1 ratio | 0.05 |
+```text
+Remaining_Points = EOS_Total_Points - Curr_Points
+Predicted_Final_Points = Curr_Points + Predicted_Remaining_Points
+```
 
-These values are calculated by the reusable model implementation and are not hardcoded application outputs.
+Elastic Net, Ridge, and Lasso are evaluated with the same grouped validation structure.
+Scaling is fitted inside each fold, and the test seasons are not used for predictor or
+hyperparameter selection. The application reports MSE, MAE, RMSE, R-squared, and
+forecast-error bands where relevant.
+
+Gradient boosting and a multilayer perceptron are retained as advanced nonlinear
+benchmarks. They help assess whether nonlinear relationships materially improve the
+forecast, but they are not the primary dashboard models.
 
 ## Installation
 
 Python 3.10 or newer is required.
+
+### Complete Repository Environment
+
+Install every dependency needed for the data pipeline, notebooks, tests, and dashboard:
 
 ```powershell
 git clone https://github.com/MichaelKolby1/epl_results_prediction.git
 cd epl_results_prediction
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dashboard,test]"
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-Add the optional `download` dependency when collecting fresh Understat data:
+On macOS or Linux, activate the environment with `source .venv/bin/activate`.
+
+### Component-Specific Environments
+
+Install only the dashboard and core modeling package:
 
 ```powershell
-python -m pip install -e ".[dashboard,download,test]"
+python -m pip install -e ".[dashboard]"
 ```
 
-## Launch the application
+Install only the notebook dependencies:
+
+```powershell
+python -m pip install -r notebooks\requirements.txt
+```
+
+Optional dependency groups are also available for `notebooks`, `download`, and `test`.
+For example:
+
+```powershell
+python -m pip install -e ".[notebooks,test]"
+```
+
+## Launch the Dashboard
 
 From the repository root:
 
@@ -78,39 +120,31 @@ From the repository root:
 streamlit run soccer_app/streamlit_app.py
 ```
 
-The initial load tunes the original research model. Models and processed datasets are subsequently cached using configuration-dependent keys. Sidebar changes remain pending until **Run model** is selected.
+The first request for a configuration fits and caches the corresponding dataset and
+model. Later requests reuse cached results when the complete training configuration is
+unchanged.
 
-## Repository layout
+## Run the Notebooks
 
-```text
-epl_results_prediction/
-├── soccer_app/                  # Streamlit presentation layer
-│   ├── pages/                   # Four dashboard pages
-│   ├── config.py                # Centralized branding
-│   ├── services.py              # Streamlit data/model caches
-│   ├── sidebar.py               # Persistent global configuration
-│   └── streamlit_app.py         # Application entry point
-├── src/
-│   ├── soccer_data/             # Existing data collection and merge pipeline
-│   └── soccer_models/           # Reusable configurations, tuning, forecasts, diagnostics
-├── notebooks/
-│   ├── data_prep_and_eda/       # Data preparation and exploratory research
-│   ├── primary_models/          # Regularized regression and diagnostics
-│   └── additional_models/       # Gradient boosting and MLP experiments
-├── data/
-│   ├── raw/                     # Bundled EPL source workbooks
-│   └── reference/               # Verified reference output
-├── outputs/                     # Generated merged datasets
-├── tests/                       # Pipeline and modeling regression tests
-├── .streamlit/config.toml       # Shared dark theme
-└── pyproject.toml
+The notebook-only installation and complete execution order are documented in
+[`notebooks/README.md`](notebooks/README.md). To launch JupyterLab with the working
+directory expected by the data-preparation notebooks:
+
+```powershell
+Set-Location notebooks
+python -m jupyter lab
 ```
 
-## Data pipeline
+The supplied `outputs/epl_merged_data.xlsx` allows users interested only in modeling to
+skip the data-collection and merge notebooks.
 
-The `soccer_data` package combines Understat match data with Transfermarkt-derived transfer records. It supports configurable source seasons, current/previous match windows, league identifiers, transfer-league labels, and club-name mappings.
+## Data Pipeline
 
-Rebuild the original 10/10 EPL dataset:
+The `soccer_data` package combines Understat match data with Transfermarkt-derived
+transfer records. It supports configurable current and previous match windows, source
+seasons, league identifiers, transfer-league labels, and club-name mappings.
+
+Rebuild the validated 10/10 Premier League dataset:
 
 ```powershell
 soccer-data-merge `
@@ -125,34 +159,64 @@ soccer-data-merge `
   --output outputs/epl_merged_data.xlsx
 ```
 
-Changing either match-window slider in the application rebuilds the team-season aggregates from the match-level workbook. The static 10/10 artifact is used for the verified research default.
+Dynamic match-window configurations rebuild club-season features from the bundled raw
+workbooks. The supplied merged workbook supports the validated default configuration.
+
+## Repository Layout
+
+```text
+epl_results_prediction/
+|-- soccer_app/                  Streamlit dashboard and local visual assets
+|   |-- pages/                   Forecast, team, comparison, and diagnostics pages
+|   |-- configuration.py        Landing page and model configuration workflow
+|   |-- services.py             Cached data and model services
+|   `-- streamlit_app.py         Application entry point and page navigation
+|-- src/
+|   |-- soccer_data/             Reusable collection and feature-building pipeline
+|   `-- soccer_models/           Training, forecasting, and diagnostic utilities
+|-- notebooks/
+|   |-- data_prep_and_eda/       Data collection, merge, and exploratory analysis
+|   |-- primary_models/          Baseline, regularized models, tests, and diagnostics
+|   |-- additional_models/       Gradient boosting and MLP benchmarks
+|   |-- README.md                Notebook installation and execution guide
+|   `-- requirements.txt         Notebook-only environment
+|-- data/                        Raw and reference workbooks
+|-- outputs/                     Generated merged datasets
+|-- tests/                       Pipeline and modeling regression tests
+|-- requirements.txt             Complete repository environment
+`-- pyproject.toml               Package metadata and dependency groups
+```
 
 ## Testing
+
+Run the automated regression suite from the repository root:
 
 ```powershell
 python -m pytest -q
 ```
 
-The tests verify the reference data merge, configurable match windows, season-grouped folds, research preset sizes, original Elastic Net metrics, contribution reconstruction, redundancy warnings, and league gating.
+The tests cover data merging, configurable match windows, season-grouped folds, predictor
+sets, reference Elastic Net performance, feature-contribution reconstruction,
+redundancy warnings, league gating, and local visual assets.
 
-## Multi-league roadmap
+## Known Limitations
 
-The source architecture includes identifiers for the five major European leagues available through Understat and the referenced transfer-data repository. Only the Premier League is currently marked operational. Additional leagues require validated source overlap, club-name mappings, promoted-club handling, league-size history, and league-specific reference models before they can be enabled.
+- Only the Premier League pipeline is currently validated and operational.
+- Transfer fees and valuations may be missing or revised in upstream data.
+- Validation is grouped by season but is not a strictly forward-chaining time-series
+  design.
+- Saved configurations and fitted model caches are session-scoped or process-scoped;
+  they are not stored in a shared database.
 
-The application does not hardcode 20 clubs or 38 matches into its modeling core. Dashboard match totals are read from source data, and unsupported leagues are clearly marked as roadmap items rather than being assigned fabricated forecasts.
+## Visual Assets and Data Sources
 
-## Known limitations
+League and Premier League club marks are organized by competition under
+`soccer_app/assets/`. The SVG files were obtained from the public
+`JoseArroyave/football-logos` repository, and its MIT license is retained in each asset
+directory. The marks remain the property of their respective owners and do not imply
+endorsement.
 
-- Official tie-break procedures are not modeled; displayed league positions rank points with club name as a deterministic fallback.
-- No licensed club-crest asset set is bundled. The Team Explorer uses neutral generated badges.
-- Transfer fees and valuations can be missing or revised upstream.
-- The five non-EPL league pipelines are configured but not yet validated or exposed as operational.
-- Saved custom configurations are session-scoped in this initial draft.
-- Dynamic window training requires the bundled raw EPL match and transfer workbooks.
-
-## Data sources
-
-- Match and performance statistics: [Understat](https://understat.com/), accessed through `understatapi` or the prepared workbook.
-- Transfer records: [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data), organized by league and season and derived from Transfermarkt.
-
-Check upstream reuse terms, retrieval dates, and source versions before redistributing third-party data or deploying the application publicly.
+- Match and performance statistics: [Understat](https://understat.com/), accessed through
+  `understatapi` or the prepared workbook.
+- Transfer records: [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data),
+  organized by league and season and derived from Transfermarkt.

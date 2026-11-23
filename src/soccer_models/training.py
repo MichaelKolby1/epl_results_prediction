@@ -35,6 +35,8 @@ class ModelResult:
     group_metrics: pd.DataFrame
     predictions: pd.DataFrame
     oof_predictions: pd.DataFrame
+    all_predictions: pd.DataFrame
+    all_season_metrics: pd.DataFrame
     coefficients: pd.DataFrame
 
 
@@ -278,8 +280,22 @@ def train_model(data: pd.DataFrame, config: TrainingConfig) -> ModelResult:
     ].copy()
     oof["Predicted_Remaining_Points"] = oof_values
     oof["Predicted_Final_Points"] = oof["Curr_Points"] + oof_values
+    oof["Prediction_Error"] = (
+        oof["Predicted_Final_Points"] - oof["EOS_Total_Points"]
+    )
     oof["Residual"] = oof["Remaining_Points"] - oof_values
+    oof["Absolute_Error"] = oof["Prediction_Error"].abs()
     oof["Season_Label"] = oof["Season"].map(season_label)
+    oof = _rank_positions(oof)
+
+    predictions["Evaluation_Set"] = "Test"
+    oof["Evaluation_Set"] = "Season-held-out development"
+    all_predictions = (
+        pd.concat([oof, predictions], ignore_index=True)
+        .sort_values(["Season", "Team"])
+        .reset_index(drop=True)
+    )
+    all_season_metrics, _ = _summarize_test_groups(all_predictions)
 
     fitted_model = estimator.named_steps["model"]
     coefficients = pd.DataFrame(
@@ -310,6 +326,8 @@ def train_model(data: pd.DataFrame, config: TrainingConfig) -> ModelResult:
         group_metrics=group_metrics,
         predictions=predictions,
         oof_predictions=oof,
+        all_predictions=all_predictions,
+        all_season_metrics=all_season_metrics,
         coefficients=coefficients,
     )
 

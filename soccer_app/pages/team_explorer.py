@@ -2,151 +2,225 @@
 
 from __future__ import annotations
 
+from html import escape
+
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from soccer_models.config import ALGORITHMS, DashboardConfig
+from soccer_models.config import (
+    DEVELOPMENT_SEASONS,
+    TEST_SEASONS,
+    DashboardConfig,
+    season_label,
+)
 from soccer_models.data import eligible_feature_groups
 from soccer_models.training import ModelResult, feature_contributions
 
+from soccer_app.assets import club_crest_path, image_data_uri
 from soccer_app.components import configuration_chips, metric_cards, page_header
 from soccer_app.config import COLORS
-from soccer_app.services import get_model_result
-from soccer_app.styles import style_figure
+from soccer_app.styles import PLOTLY_CONFIG, style_figure
 
 
-def _feature_table(row: pd.Series, features: tuple[str, ...]) -> pd.DataFrame:
-    available = [feature for feature in features if feature in row.index]
-    return pd.DataFrame(
-        {"Predictor": available, "Value": [row[feature] for feature in available]}
+FEATURE_LABELS = {
+    "Curr_Points": "Points after current-season cutoff",
+    "Curr_Avg_Win_Percentage": "Current win rate",
+    "Curr_Avg_Draw_Percentage": "Current draw rate",
+    "Curr_Avg_Goals": "Current goals per match",
+    "Curr_Avg_xG": "Current expected goals per match",
+    "Prev_Total_Points": "Previous final points",
+    "Prev_Points": "Previous-window points",
+    "Prev_Avg_Goals": "Previous goals per match",
+    "Prev_Avg_xG": "Previous expected goals per match",
+    "Prev_Avg_SOT": "Previous shots on target per match",
+    "Fee_Spending": "Summer fee spending",
+    "Fee_Earnings": "Summer fee earnings",
+    "Net_Spending": "Summer net spending",
+    "Permanent_In_Count": "Permanent arrivals",
+    "Permanent_Out_Count": "Permanent departures",
+    "Loan_In_Count": "Loan arrivals",
+}
+
+EASY_FEATURES = {
+    "current": (
+        "Curr_Points", "Curr_Avg_Win_Percentage", "Curr_Avg_Draw_Percentage",
+        "Curr_Avg_Goals", "Curr_Avg_xG",
+    ),
+    "previous": (
+        "Prev_Total_Points", "Prev_Points", "Prev_Avg_Goals", "Prev_Avg_xG",
+        "Prev_Avg_SOT",
+    ),
+    "transfer": (
+        "Fee_Spending", "Fee_Earnings", "Net_Spending", "Permanent_In_Count",
+        "Permanent_Out_Count", "Loan_In_Count",
+    ),
+}
+
+
+def _format_feature_value(feature: str, value: float) -> str:
+    if "Percentage" in feature:
+        return f"{100 * value:.1f}%"
+    if feature in {"Fee_Spending", "Fee_Earnings", "Net_Spending"}:
+        return f"{value / 1_000_000:.1f}m"
+    if feature.endswith("Count"):
+        return f"{value:.0f}"
+    return f"{value:.2f}" if not float(value).is_integer() else f"{value:.0f}"
+
+
+def _input_card(
+    title: str,
+    observation: pd.Series,
+    selected_features: tuple[str, ...],
+    easy_features: tuple[str, ...],
+) -> str:
+    chosen = [feature for feature in easy_features if feature in selected_features]
+    chosen.extend(
+        feature for feature in selected_features if feature not in chosen
     )
+    chosen = chosen[:5]
+    if not chosen:
+        chosen = list(selected_features[:5])
+    lines = "".join(
+        f'<div class="input-line"><span>{escape(FEATURE_LABELS.get(feature, feature.replace("_", " ")))}</span>'
+        f'<strong>{_format_feature_value(feature, float(observation[feature]))}</strong></div>'
+        for feature in chosen
+        if feature in observation.index
+    )
+    if not lines:
+        lines = '<div class="input-line"><span>No predictors selected in this category</span></div>'
+    return f'<div class="input-card"><h4>{escape(title)}</h4>{lines}</div>'
 
 
 def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> None:
     page_header(
         "Team Explorer",
-        "Inspect club forecasts, historical test performance, model agreement, and feature contributions.",
+        "Evaluate one club's forecast, season inputs, and performance across the full modeling sample.",
     )
-    configuration_chips(config)
-    season = config.evaluation_season
-    season_predictions = result.predictions.loc[
-        result.predictions["Season"].eq(season)
+
+    available_seasons = sorted(result.all_predictions["Season"].unique())
+    season = st.selectbox(
+        "Performance season",
+        available_seasons,
+        index=available_seasons.index(config.evaluation_season),
+        format_func=season_label,
+        key="team_explorer_season",
+    )
+    display_config = DashboardConfig(training=config.training, evaluation_season=season)
+    configuration_chips(display_config)
+
+    season_predictions = result.all_predictions.loc[
+        result.all_predictions["Season"].eq(season)
     ].copy()
-    club = st.selectbox("Select a club", sorted(season_predictions["Team"].unique()))
+    club = st.selectbox("Club", sorted(season_predictions["Team"].unique()))
     prediction = season_predictions.loc[season_predictions["Team"].eq(club)].iloc[0]
     observation = data.loc[
         data["Season"].eq(season) & data["Team"].eq(club)
     ].iloc[0]
 
-    initials = "".join(word[0] for word in club.split()[:2]).upper()
-    header_left, header_right = st.columns([1, 8])
-    header_left.markdown(
-        f'<div class="club-badge">{initials}</div>', unsafe_allow_html=True
-    )
+    crest = club_crest_path(club, config.training.league_key)
+    header_left, header_right = st.columns([1, 9])
+    if crest is not None:
+        header_left.markdown(
+            f'<img class="club-badge" src="{image_data_uri(crest)}" alt="{escape(club)} crest">',
+            unsafe_allow_html=True,
+        )
     header_right.markdown(f"## {club}")
     header_right.caption(
-        "No licensed crest asset is bundled; the generated badge is used as a neutral placeholder."
+        f"Performance summary for the {season_label(season)} season · "
+        f"{prediction['Evaluation_Set']} prediction"
     )
 
     metric_cards(
         [
-            ("Predicted final", f"{prediction['Predicted_Final_Points']:.1f}", None),
-            ("Actual final", f"{prediction['EOS_Total_Points']:.0f}", None),
-            ("Points error", f"{prediction['Prediction_Error']:+.1f}", None),
+            ("Predicted final points", f"{prediction['Predicted_Final_Points']:.1f}", None),
+            ("Actual final points", f"{prediction['EOS_Total_Points']:.0f}", None),
             ("Predicted position", f"{prediction['Predicted_Position']:.0f}", None),
             ("Actual position", f"{prediction['Actual_Position']:.0f}", None),
-            ("Promotion status", "Promoted" if prediction["Promoted"] else "Returning", None),
         ]
     )
 
-    historical = result.predictions.loc[result.predictions["Team"].eq(club)].sort_values(
-        "Season"
-    )
-    left, right = st.columns(2)
+    historical = result.all_predictions.loc[
+        result.all_predictions["Team"].eq(club)
+    ].sort_values("Season")
     history_chart = go.Figure()
     history_chart.add_scatter(
-        x=historical["Season_Label"],
-        y=historical["EOS_Total_Points"],
-        mode="lines+markers",
-        name="Actual",
-        line={"color": COLORS["blue"]},
+        x=historical["Season_Label"], y=historical["EOS_Total_Points"],
+        mode="lines+markers", name="Actual", line={"color": COLORS["blue"]}
     )
     history_chart.add_scatter(
-        x=historical["Season_Label"],
-        y=historical["Predicted_Final_Points"],
-        mode="lines+markers",
-        name="Predicted",
-        line={"color": COLORS["green"], "dash": "dash"},
+        x=historical["Season_Label"], y=historical["Predicted_Final_Points"],
+        mode="lines+markers", name="Predicted",
+        line={"color": COLORS["green"], "dash": "dash"}
     )
     history_chart.update_layout(
-        title="Historical test forecasts",
-        xaxis_title="Test season",
-        yaxis_title="Final points",
+        title=f"{club}: predicted vs. actual points across sample seasons",
+        xaxis_title="Season", yaxis_title="Final points"
     )
-    left.plotly_chart(style_figure(history_chart, 430), width="stretch")
+    development_count = int(historical["Season"].isin(DEVELOPMENT_SEASONS).sum())
+    test_count = int(historical["Season"].isin(TEST_SEASONS).sum())
+    if development_count and test_count:
+        history_chart.add_vline(
+            x=development_count - 0.5,
+            line_dash="dot",
+            line_width=2,
+            line_color=COLORS["muted"],
+        )
+        history_note = (
+            f"The plot includes every sample season in which {club} appears. The dotted "
+            "divider separates leave-one-season-out development predictions on the left "
+            "(2016/17–2022/23) from reserved test forecasts on the right "
+            "(2023/24–2025/26). Development predictions were generated while holding out "
+            "the displayed season for validation; only the final three seasons constitute "
+            "the reserved test period."
+        )
+    elif test_count:
+        history_note = (
+            f"The plot includes every sample season in which {club} appears. All available "
+            "observations for this club fall within the reserved test period "
+            "(2023/24–2025/26)."
+        )
+    else:
+        history_note = (
+            f"The plot includes every sample season in which {club} appears. These are "
+            "leave-one-season-out development predictions from 2016/17–2022/23, generated while "
+            "holding out each displayed season for validation; they are not reserved test forecasts."
+        )
+    st.plotly_chart(
+        style_figure(history_chart, 540), width="stretch", config=PLOTLY_CONFIG
+    )
+    st.caption(history_note)
 
-    error_history = px.bar(
-        historical,
-        x="Season_Label",
-        y="Prediction_Error",
-        color="Prediction_Error",
-        color_continuous_scale=[COLORS["red"], COLORS["blue"], COLORS["green"]],
-        color_continuous_midpoint=0,
-        labels={"Season_Label": "Test season", "Prediction_Error": "Points error"},
-        title="Historical prediction errors",
-    )
-    error_history.add_hline(y=0, line_color="white")
-    right.plotly_chart(style_figure(error_history, 430), width="stretch")
+    st.markdown(f"### Model inputs for {club} in {season_label(season)}")
     st.caption(
-        "These are reserved test-season forecasts from a model fitted only on the fixed "
-        "development seasons; historical training predictions are not shown as independent forecasts."
+        "These summaries describe the selected team's inputs for the particular season shown above."
     )
-
-    st.markdown("### Algorithm comparison")
-    comparison_rows = []
-    with st.spinner("Loading cached algorithm comparisons…"):
-        for algorithm in ALGORITHMS:
-            algorithm_result = get_model_result(config.training.with_algorithm(algorithm))
-            row = algorithm_result.predictions.loc[
-                algorithm_result.predictions["Season"].eq(season)
-                & algorithm_result.predictions["Team"].eq(club)
-            ].iloc[0]
-            comparison_rows.append(
-                {
-                    "Algorithm": algorithm,
-                    "Predicted_Final_Points": row["Predicted_Final_Points"],
-                    "Actual_Final_Points": row["EOS_Total_Points"],
-                    "Prediction_Error": row["Prediction_Error"],
-                }
-            )
-    algorithm_comparison = pd.DataFrame(comparison_rows)
-    algorithm_chart = px.bar(
-        algorithm_comparison,
-        x="Algorithm",
-        y="Predicted_Final_Points",
-        color="Algorithm",
-        text_auto=".1f",
-        title=f"{club} forecast by regularization method",
-        color_discrete_sequence=[COLORS["green"], COLORS["blue"], COLORS["amber"]],
+    groups = eligible_feature_groups(data)
+    selected_groups = {
+        "current": tuple(feature for feature in groups["current"] if feature in result.features),
+        "previous": tuple(feature for feature in groups["previous"] if feature in result.features),
+        "transfer": tuple(feature for feature in groups["transfer"] if feature in result.features),
+    }
+    input_columns = st.columns(3)
+    input_columns[0].markdown(
+        _input_card("Current season", observation, selected_groups["current"], EASY_FEATURES["current"]),
+        unsafe_allow_html=True,
     )
-    algorithm_chart.add_hline(
-        y=float(prediction["EOS_Total_Points"]),
-        line_dash="dash",
-        line_color="white",
-        annotation_text="Actual final points",
+    input_columns[1].markdown(
+        _input_card("Previous season", observation, selected_groups["previous"], EASY_FEATURES["previous"]),
+        unsafe_allow_html=True,
     )
-    st.plotly_chart(style_figure(algorithm_chart, 430), width="stretch")
+    input_columns[2].markdown(
+        _input_card("Summer transfers", observation, selected_groups["transfer"], EASY_FEATURES["transfer"]),
+        unsafe_allow_html=True,
+    )
 
     st.markdown("### Feature contributions")
-    contributions, intercept = feature_contributions(result, observation)
+    contributions, _ = feature_contributions(result, observation)
     contribution_chart = go.Figure(
         go.Bar(
-            x=contributions["Contribution"],
-            y=contributions["Feature"],
-            orientation="h",
+            x=contributions["Contribution"], y=contributions["Feature"], orientation="h",
             marker_color=np.where(
                 contributions["Contribution"].ge(0), COLORS["green"], COLORS["red"]
             ),
@@ -159,38 +233,12 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
             ),
         )
     )
-    contribution_chart.add_vline(x=0, line_color="white")
+    contribution_chart.add_vline(x=0, line_color=COLORS["muted"])
     contribution_chart.update_layout(
         title="Contribution to predicted remaining-season points",
-        xaxis_title="Points contribution",
-        yaxis_title=None,
+        xaxis_title="Points contribution", yaxis_title=None,
         height=max(520, 28 * len(contributions)),
     )
-    st.plotly_chart(style_figure(contribution_chart), width="stretch")
-    st.markdown(
-        f'<div class="method-note">Points already earned: <strong>{prediction["Curr_Points"]:.0f}</strong> · '
-        f'Model intercept: <strong>{intercept:.2f}</strong> remaining points · '
-        f'Contributions + intercept: <strong>{prediction["Predicted_Remaining_Points"]:.2f}</strong></div>',
-        unsafe_allow_html=True,
-    )
-
-    st.markdown("### Club inputs at the forecast cutoff")
-    groups = eligible_feature_groups(data)
-    current_tab, previous_tab, transfer_tab = st.tabs(
-        ["Current season", "Previous season", "Summer transfers"]
-    )
-    current_tab.dataframe(
-        _feature_table(observation, groups["current"]),
-        hide_index=True,
-        width="stretch",
-    )
-    previous_tab.dataframe(
-        _feature_table(observation, groups["previous"]),
-        hide_index=True,
-        width="stretch",
-    )
-    transfer_tab.dataframe(
-        _feature_table(observation, groups["transfer"]),
-        hide_index=True,
-        width="stretch",
+    st.plotly_chart(
+        style_figure(contribution_chart), width="stretch", config=PLOTLY_CONFIG
     )

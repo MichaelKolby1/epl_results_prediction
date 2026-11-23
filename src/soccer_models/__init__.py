@@ -1,4 +1,4 @@
-"""Reusable football forecasting models for the PitchIQ application."""
+"""Reusable football forecasting models for the soccer forecasting dashboard."""
 
 from .config import (
     DEFAULT_TRAINING_CONFIG,

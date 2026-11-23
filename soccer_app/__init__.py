@@ -1,1 +1,1 @@
-"""Streamlit presentation layer for PitchIQ."""
+"""Streamlit presentation layer for the soccer forecasting dashboard."""

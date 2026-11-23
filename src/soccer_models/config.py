@@ -8,6 +8,7 @@ from typing import Iterable
 
 DEVELOPMENT_SEASONS = tuple(range(2016, 2023))
 TEST_SEASONS = tuple(range(2023, 2026))
+MODEL_SEASONS = DEVELOPMENT_SEASONS + TEST_SEASONS
 ALGORITHMS = ("Elastic Net", "Ridge", "Lasso")
 
 
@@ -176,8 +177,8 @@ class DashboardConfig:
     evaluation_season: int = 2025
 
     def __post_init__(self) -> None:
-        if self.evaluation_season not in TEST_SEASONS:
-            raise ValueError("Evaluation season must be one of the fixed test seasons.")
+        if self.evaluation_season not in MODEL_SEASONS:
+            raise ValueError("Evaluation season must be available in the modeling sample.")
 
 
 DEFAULT_TRAINING_CONFIG = TrainingConfig()
