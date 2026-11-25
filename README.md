@@ -8,12 +8,14 @@ diagnostics, and an interactive Streamlit dashboard for presenting model results
 The validated implementation forecasts English Premier League final points and expected
 finishing positions from early current-season performance, previous-season performance,
 promotion status, and summer transfer activity. La Liga, Bundesliga, Serie A, and Ligue 1
-are represented in the interface as planned leagues but remain disabled until their data
-pipelines and models are validated.
+are represented in the interface as experimental leagues. Their 2015/16-2025/26 transfer
+snapshots and historical club assets are staged, but they remain disabled until equivalent
+match snapshots and fitted models are validated.
 
 ## Current Project Status
 
 - Premier League modeling and dashboard pipeline operational.
+- Annual transfer CSVs and club assets staged for all five major European leagues.
 - Elastic Net, Ridge, and Lasso implemented with standardized predictors.
 - Default model configuration: Elastic Net with 10 current-season matches and 10
   previous-season matches.
@@ -180,7 +182,7 @@ epl_results_prediction/
 |   |-- additional_models/       Gradient boosting and MLP benchmarks
 |   |-- README.md                Notebook installation and execution guide
 |   `-- requirements.txt         Notebook-only environment
-|-- data/                        Raw and reference workbooks
+|-- data/                        Raw/reference workbooks and league transfer CSVs
 |-- outputs/                     Generated merged datasets
 |-- tests/                       Pipeline and modeling regression tests
 |-- requirements.txt             Complete repository environment
@@ -210,7 +212,7 @@ redundancy warnings, league gating, and local visual assets.
 
 ## Visual Assets and Data Sources
 
-League and Premier League club marks are organized by competition under
+League and historical club marks are organized by competition under
 `soccer_app/assets/`. The SVG files were obtained from the public
 `JoseArroyave/football-logos` repository, and its MIT license is retained in each asset
 directory. The marks remain the property of their respective owners and do not imply

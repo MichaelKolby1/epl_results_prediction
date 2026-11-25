@@ -19,31 +19,44 @@ soccer-forecasting-notebook-bundle/
 |   |-- README.md
 |   `-- requirements.txt
 |-- data/
-|   `-- raw/
-|       |-- epl_match_data.xlsx
-|       `-- epl_transfer_data.xlsx
+|   |-- raw/
+|   |   |-- epl_match_data.xlsx
+|   |   `-- epl_transfer_data.xlsx
+|   `-- transfer_data/
+|       `-- premier_league/
+|           |-- 2015.csv
+|           |-- ...
+|           `-- 2025.csv
 `-- outputs/
     `-- epl_merged_data.xlsx
 ```
 
 Download the complete `notebooks/` directory while preserving its three notebook
-subfolders. Then download all three provided workbooks:
+subfolders. Then download the prepared match and merged workbooks:
 
 - [`outputs/epl_merged_data.xlsx`](https://github.com/MichaelKolby1/epl_results_prediction/blob/main/outputs/epl_merged_data.xlsx)
 - [`data/raw/epl_match_data.xlsx`](https://github.com/MichaelKolby1/epl_results_prediction/blob/main/data/raw/epl_match_data.xlsx)
-- [`data/raw/epl_transfer_data.xlsx`](https://github.com/MichaelKolby1/epl_results_prediction/blob/main/data/raw/epl_transfer_data.xlsx)
 
-Place the workbooks in `outputs/` and `data/raw/` exactly as shown. All preparation, EDA,
-and modeling notebooks search the current directory and its parents for those standard
-locations, so duplicate files are not needed inside `notebooks/`.
+Download the Premier League `2015.csv` through `2025.csv` files from the
+[`premier_league` folder in eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data/tree/master/premier_league)
+and place them in `data/transfer_data/premier_league/`. Run
+`data_prep_and_eda/transfer_data_download.ipynb` once to create
+`data/raw/epl_transfer_data.xlsx`. The notebook treats each filename as the season start
+year; for example, `2025.csv` contains the 2025/26 season.
+
+Alternatively, include the repository's prepared
+[`data/raw/epl_transfer_data.xlsx`](https://github.com/MichaelKolby1/epl_results_prediction/blob/main/data/raw/epl_transfer_data.xlsx)
+in the bundle and skip the transfer-data reconstruction. Keeping both the annual CSVs
+and prepared workbook produces a self-contained, fully reproducible bundle.
+
+Place the inputs exactly as shown. All preparation, EDA, and modeling notebooks search
+the current directory and its parents for those standard locations, so duplicate files
+are not needed inside `notebooks/`.
 
 On each GitHub file page, use the **Download raw file** button. A repository ZIP can also
-be downloaded through **Code > Download ZIP**; the `notebooks/`, `data/raw/`, and
-`outputs/` files can then be copied into the standalone structure above without using Git.
-
-This guide assumes match and transfer collection is complete. The prepared
-`data/raw/epl_transfer_data.xlsx` is used directly; annual transfer CSVs are not required
-for the standard workflow.
+be downloaded through **Code > Download ZIP**. The `notebooks/`, `data/raw/`,
+`data/transfer_data/premier_league/`, and `outputs/` files can then be copied into the
+standalone structure above without using Git.
 
 No `src/`, `soccer_app/`, tests, editable package installation, or cloned Git repository
 is required for this standalone notebook workspace.
@@ -146,9 +159,9 @@ analysis and modeling notebooks in this order:
 - **`data_prep_and_eda/match_data_download.ipynb`** recollects match and final-season
   data from Understat and requires internet access.
 - **`data_prep_and_eda/transfer_data_download.ipynb`** reconstructs the prepared transfer
-  workbook from external annual CSV exports. It is retained for provenance but is not
-  required because this workflow assumes `data/raw/epl_transfer_data.xlsx` is already
-  available.
+  workbook from `data/transfer_data/premier_league/2015.csv` through `2025.csv` and writes
+  `data/raw/epl_transfer_data.xlsx`. Run it before `file_merge.ipynb` when reproducing the
+  prepared transfer workbook from the original annual CSVs.
 
 ## Data and execution notes
 
@@ -157,8 +170,8 @@ analysis and modeling notebooks in this order:
   `outputs/` directory beside `notebooks/`.
 - `file_merge.ipynb` reads `data/raw/` beside `notebooks/` and writes the merged workbook
   directly to `outputs/`.
-- Data-collection notebooks can overwrite files with the same names in their working
-  directory. Preserve the supplied workbooks if you want to compare regenerated data.
+- The transfer notebook writes to `data/raw/epl_transfer_data.xlsx`; preserve a copy of
+  the supplied workbook if you want to compare it with the reconstructed file.
 - Run each notebook from top to bottom using **Run > Run All Cells**. Restart the kernel
   before a clean reproduction so variables from another notebook do not carry over.
 - The final three seasons are the test period. Do not use their results to revise the

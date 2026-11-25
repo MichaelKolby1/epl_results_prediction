@@ -33,6 +33,71 @@ FEATURE_SET_OPTIONS = {
     "Current + previous + transfer": "Experiment C",
 }
 
+EXCLUDED_TRANSFER_FEATURES = {
+    "Missing_In_Fees_Count",
+    "Missing_Out_Fees_Count",
+}
+
+PREDICTOR_LABELS = {
+    "Avg_Win_Percentage": "Average forecast win probability",
+    "Avg_Draw_Percentage": "Average forecast draw probability",
+    "Avg_Loss_Percentage": "Average forecast loss probability",
+    "Avg_Goals": "Goals per match",
+    "Avg_Shots": "Shots per match",
+    "Avg_SOT": "Shots on target per match",
+    "Avg_Opp_Goals": "Opponent goals per match",
+    "Avg_Opp_Shots": "Opponent shots per match",
+    "Avg_Opp_SOT": "Opponent shots on target per match",
+    "Avg_xG": "Expected goals per match",
+    "Avg_xGA": "Expected goals against per match",
+    "Avg_npxG": "Non-penalty expected goals per match",
+    "Avg_npxGA": "Non-penalty expected goals against per match",
+    "Avg_Deep": "Deep completions per match",
+    "Avg_Deep_Allowed": "Deep completions allowed per match",
+    "Expected_Points": "Expected points across the match window",
+    "Points": "Points earned across the match window",
+    "Total_Points": "Previous season final points",
+    "Promoted": "Promoted-club indicator",
+    "Fee_Spending": "Summer transfer-fee spending",
+    "Fee_Earnings": "Summer transfer-fee earnings",
+    "Net_Spending": "Summer net transfer spending",
+    "Permanent_In_Count": "Permanent arrivals",
+    "Permanent_Out_Count": "Permanent departures",
+    "Loan_In_Count": "Loan arrivals",
+    "Loan_Out_Count": "Loan departures",
+    "Average_Age_In": "Average age of incoming players",
+}
+
+PREDICTOR_DEFINITIONS = {
+    "Avg_Win_Percentage": "Mean Understat pre-match probability of a win.",
+    "Avg_Draw_Percentage": "Mean Understat pre-match probability of a draw.",
+    "Avg_Loss_Percentage": "Mean Understat pre-match probability of a loss.",
+    "Avg_Goals": "Average goals scored.",
+    "Avg_Shots": "Average shots attempted.",
+    "Avg_SOT": "Average shots on target.",
+    "Avg_Opp_Goals": "Average goals conceded.",
+    "Avg_Opp_Shots": "Average shots attempted by opponents.",
+    "Avg_Opp_SOT": "Average opponent shots on target.",
+    "Avg_xG": "Average expected goals generated from shot quality.",
+    "Avg_xGA": "Average expected goals conceded from opponent shot quality.",
+    "Avg_npxG": "Average expected goals excluding penalties.",
+    "Avg_npxGA": "Average expected goals against excluding penalties.",
+    "Avg_Deep": "Average completed passes within roughly 20 yards of the opponent goal.",
+    "Avg_Deep_Allowed": "Average deep completions conceded to opponents.",
+    "Expected_Points": "Sum of Understat expected points over the selected matches.",
+    "Points": "Actual league points earned over the selected matches.",
+    "Total_Points": "Actual final league points in the preceding season.",
+    "Promoted": "One when the club entered from the lower division; otherwise zero.",
+    "Fee_Spending": "Reported fees paid for incoming summer transfers.",
+    "Fee_Earnings": "Reported fees received for outgoing summer transfers.",
+    "Net_Spending": "Incoming fees paid minus outgoing fees received.",
+    "Permanent_In_Count": "Number of non-loan summer arrivals.",
+    "Permanent_Out_Count": "Number of non-loan summer departures.",
+    "Loan_In_Count": "Number of incoming summer loans.",
+    "Loan_Out_Count": "Number of outgoing summer loans.",
+    "Average_Age_In": "Mean age of incoming summer players.",
+}
+
 WIDGET_DEFAULTS = {
     "league_key": DEFAULT_DASHBOARD_CONFIG.training.league_key,
     "evaluation_season": DEFAULT_DASHBOARD_CONFIG.evaluation_season,
@@ -117,6 +182,37 @@ def _set_category(key: str, values: tuple[str, ...]) -> None:
     _mark_manual()
 
 
+def _predictor_base_name(feature: str) -> str:
+    for prefix in ("Curr_", "Prev_"):
+        if feature.startswith(prefix):
+            return feature.removeprefix(prefix)
+    return feature
+
+
+def _predictor_label(feature: str) -> str:
+    base_name = _predictor_base_name(feature)
+    label = PREDICTOR_LABELS.get(base_name, feature.replace("_", " "))
+    if feature.startswith("Curr_"):
+        return f"Current: {label}"
+    if feature.startswith("Prev_") and feature != "Prev_Total_Points":
+        return f"Previous: {label}"
+    return label
+
+
+def _predictor_definition(feature: str) -> str:
+    return PREDICTOR_DEFINITIONS.get(
+        _predictor_base_name(feature),
+        "Model input derived from the selected data source.",
+    )
+
+
+def _available_transfer_features(features: tuple[str, ...]) -> tuple[str, ...]:
+    """Remove retired options from cached feature lists and existing sessions."""
+    return tuple(
+        feature for feature in features if feature not in EXCLUDED_TRANSFER_FEATURES
+    )
+
+
 def _apply_feature_set() -> None:
     preset = FEATURE_SET_OPTIONS[st.session_state["feature_set_selector"]]
     current, previous, transfer, promoted = preset_components(preset)
@@ -136,6 +232,12 @@ def _feature_selector(
     defaults: tuple[str, ...],
 ) -> None:
     with st.expander(title, expanded=False):
+        with st.popover("View predictor definitions"):
+            for option in options:
+                st.markdown(
+                    f"**{_predictor_label(option)}**  \n"
+                    f"{_predictor_definition(option)}"
+                )
         columns = st.columns(3)
         columns[0].button(
             "Select all",
@@ -161,6 +263,7 @@ def _feature_selector(
         st.multiselect(
             "Predictors",
             options=options,
+            format_func=_predictor_label,
             key=key,
             label_visibility="collapsed",
             on_change=_mark_manual,
@@ -180,7 +283,7 @@ def _render_league_coverage() -> None:
                 f'alt="{escape(league.display_name)} competition logo">'
             )
         status_class = "league-ready" if league.operational else "league-roadmap"
-        status = "Available" if league.operational else "Planned - validation pending"
+        status = "Available" if league.operational else "External match data unavailable"
         cards.append(
             f'<div class="league-card">{logo_html}'
             f'<strong>{escape(league.display_name)}</strong>'
@@ -241,6 +344,7 @@ def _build_configuration() -> DashboardConfig | None:
 def _render_summary(
     configuration: DashboardConfig | None,
     is_active_configuration: bool,
+    league_operational: bool,
 ) -> None:
     predictor_count = (
         len(configuration.training.model_features) if configuration is not None else 0
@@ -267,7 +371,10 @@ def _render_summary(
         f'<strong>{escape(value)}</strong></div>'
         for label, value in rows
     )
-    if is_active_configuration:
+    if not league_operational:
+        status = "External data source unavailable"
+        status_class = "summary-pending"
+    elif is_active_configuration:
         status = "Active results"
         status_class = "summary-ready"
     elif st.session_state["model_has_run"]:
@@ -280,10 +387,16 @@ def _render_summary(
         f'<div class="configuration-summary">{rows_html}'
         f'<div class="summary-status {status_class}">{status}</div></div>'
     )
-    st.caption(
-        "Running a valid model unlocks League Forecast, Team Explorer, Model Comparison, "
-        "and Statistical Diagnostics."
-    )
+    if league_operational:
+        st.caption(
+            "Running a valid model unlocks League Forecast, Team Explorer, Model "
+            "Comparison, and Statistical Diagnostics."
+        )
+    else:
+        st.caption(
+            "Configuration is available for review, but training is paused until the "
+            "external historical match data can be collected and validated."
+        )
 
 
 def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
@@ -303,6 +416,12 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
     with workspace:
         with st.container(border=True):
             st.markdown("### Model configuration")
+            st.html(
+                '<p class="configuration-defaults"><strong>Default modeling setup:</strong> '
+                'Premier League forecast using Elastic Net regression, the default predictor '
+                'set, the first 10 matches of the forecast season, and the final 10 matches '
+                'of the previous season.</p>'
+            )
 
             league_keys = list(LEAGUES)
             primary_columns = st.columns(3)
@@ -311,7 +430,11 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 league_keys,
                 format_func=lambda key: (
                     LEAGUES[key].display_name
-                    + (" - Available" if LEAGUES[key].operational else " - Planned")
+                    + (
+                        " - Available"
+                        if LEAGUES[key].operational
+                        else " - Temporarily unavailable"
+                    )
                 ),
                 key="league_key",
                 persist_state="session",
@@ -326,17 +449,23 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
             primary_columns[2].selectbox(
                 "Regression algorithm", ALGORITHMS, key="algorithm", persist_state="session"
             )
-            st.html(
-                '<p class="configuration-defaults"><strong>Default modeling setup:</strong> '
-                'Elastic Net regression with 10 current-season matches and '
-                '10 previous-season matches.</p>'
-            )
 
             selected_league = LEAGUES[st.session_state["league_key"]]
             if not selected_league.operational:
-                st.info(selected_league.status)
+                st.warning(
+                    f"**External match data is unavailable for "
+                    f"{selected_league.display_name}.** "
+                    f"{selected_league.status} Premier League forecasting remains "
+                    "available from the verified local data snapshot."
+                )
 
             st.markdown("#### Match windows")
+            st.caption(
+                "The current-season window uses the first N matches and determines when "
+                "the forecast is made. The previous-season window uses the final N "
+                "matches of the prior season. The 10/10 default therefore uses the "
+                "first 10 current-season matches and the last 10 previous-season matches."
+            )
             window_columns = st.columns(2)
             window_columns[0].slider(
                 "Current-season match window", 5, 20, key="current_window",
@@ -369,6 +498,12 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 dict.fromkeys((*feature_groups["previous"], "Promoted"))
             )
             previous_defaults = (*DEFAULT_PREVIOUS_FEATURES, "Promoted")
+            transfer_options = _available_transfer_features(feature_groups["transfer"])
+            st.session_state["transfer_features"] = [
+                feature
+                for feature in st.session_state["transfer_features"]
+                if feature in transfer_options
+            ]
             _feature_selector(
                 "Current-season performance",
                 "current_features",
@@ -384,7 +519,7 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
             _feature_selector(
                 "Summer transfer activity",
                 "transfer_features",
-                feature_groups["transfer"],
+                transfer_options,
                 DEFAULT_TRANSFER_FEATURES,
             )
 
@@ -406,9 +541,18 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 and configuration == st.session_state["active_dashboard_config"]
             )
             st.markdown("### Configuration summary")
-            _render_summary(configuration, is_active_configuration)
+            _render_summary(
+                configuration,
+                is_active_configuration,
+                selected_league.operational,
+            )
+            run_button_label = (
+                "Run Model"
+                if selected_league.operational
+                else "Cannot run - external match data unavailable"
+            )
             if st.button(
-                "Run Model",
+                run_button_label,
                 type="secondary" if is_active_configuration else "primary",
                 disabled=(
                     configuration is None
@@ -417,6 +561,11 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 ),
                 width="stretch",
                 key="run_model_action",
+                help=(
+                    None
+                    if selected_league.operational
+                    else selected_league.status
+                ),
             ):
                 st.session_state["active_dashboard_config"] = configuration
                 st.session_state["active_feature_set_label"] = st.session_state[

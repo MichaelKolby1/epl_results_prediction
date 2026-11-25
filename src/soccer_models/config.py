@@ -20,7 +20,13 @@ class LeagueDefinition:
     transfer_label: str
     transfer_folder: str
     operational: bool = False
-    status: str = "Pipeline architecture only; source coverage is not validated."
+    status: str = (
+        "Understat, the external match-data source, is unavailable and is returning "
+        "a maintenance page instead of historical match data. This is an upstream "
+        "data-source outage, not a dashboard pipeline failure. Transfer data and club "
+        "assets are already staged for 2015/16-2025/26; model training can be enabled "
+        "after the required match data is available and validated."
+    )
 
 
 LEAGUES = {
@@ -34,7 +40,7 @@ LEAGUES = {
         status="Operational with the bundled 2015/16-2025/26 data snapshot.",
     ),
     "la_liga": LeagueDefinition(
-        "la_liga", "La Liga", "La_liga", "La Liga", "laliga"
+        "la_liga", "La Liga", "La_liga", "La Liga", "la_liga"
     ),
     "bundesliga": LeagueDefinition(
         "bundesliga", "Bundesliga", "Bundesliga", "Bundesliga", "bundesliga"
@@ -89,8 +95,6 @@ ELIGIBLE_TRANSFER_FEATURES = (
     "Loan_In_Count",
     "Loan_Out_Count",
     "Average_Age_In",
-    "Missing_In_Fees_Count",
-    "Missing_Out_Fees_Count",
 )
 
 PRESET_NAMES = ("Experiment A", "Experiment B", "Experiment C", "Custom")

@@ -17,10 +17,20 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MERGED_PATH = REPO_ROOT / "outputs" / "epl_merged_data.xlsx"
 DEFAULT_MATCH_PATH = REPO_ROOT / "data" / "raw" / "epl_match_data.xlsx"
 DEFAULT_TRANSFER_PATH = REPO_ROOT / "data" / "raw" / "epl_transfer_data.xlsx"
+TRANSFER_DATA_ROOT = REPO_ROOT / "data" / "transfer_data"
 
 
 class UnsupportedLeagueError(ValueError):
     """Raised when a league is configured but not yet validated for production use."""
+
+
+def league_transfer_folder(league_key: str) -> Path:
+    """Return the local annual-CSV directory configured for a dashboard league."""
+    try:
+        folder = LEAGUES[league_key].transfer_folder
+    except KeyError as exc:
+        raise ValueError(f"Unknown league key: {league_key}") from exc
+    return TRANSFER_DATA_ROOT / folder
 
 
 def file_signature(path: Path) -> tuple[str, int, int]:

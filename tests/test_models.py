@@ -4,7 +4,17 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
-from soccer_app.assets import CLUB_CREST_FILES, club_crest_path, league_logo_path
+from soccer_app.assets import (
+    CLUB_CREST_ALIASES,
+    CLUB_CREST_FILES,
+    club_crest_path,
+    league_logo_path,
+)
+from soccer_app.configuration import (
+    _available_transfer_features,
+    _predictor_definition,
+    _predictor_label,
+)
 from soccer_app.pages.league_forecast import _forecast_table
 from soccer_app.styles import PLOTLY_CONFIG, style_figure
 from soccer_models.config import (
@@ -14,7 +24,11 @@ from soccer_models.config import (
     preset_components,
     redundancy_warnings,
 )
-from soccer_models.data import build_modeling_dataset
+from soccer_models.data import (
+    build_modeling_dataset,
+    eligible_feature_groups,
+    league_transfer_folder,
+)
 from soccer_models.training import feature_contributions, season_grouped_splits, train_model
 
 
@@ -80,6 +94,31 @@ def test_premier_league_assets_cover_every_sample_club(reference_data):
     assert all(club_crest_path(club).is_file() for club in sample_clubs)
 
 
+@pytest.mark.parametrize(
+    "league_key",
+    ["premier_league", "la_liga", "bundesliga", "serie_a", "ligue_1"],
+)
+def test_transfer_snapshots_cover_2015_through_2025(league_key):
+    folder = league_transfer_folder(league_key)
+    assert sorted(path.stem for path in folder.glob("*.csv")) == [
+        str(year) for year in range(2015, 2026)
+    ]
+
+
+@pytest.mark.parametrize("league_key", ["la_liga", "bundesliga", "serie_a", "ligue_1"])
+def test_experimental_league_assets_cover_transfer_clubs(league_key):
+    clubs = set()
+    for path in league_transfer_folder(league_key).glob("*.csv"):
+        clubs.update(pd.read_csv(path, usecols=["club"])["club"].dropna().unique())
+    missing = sorted(club for club in clubs if club_crest_path(club, league_key) is None)
+    assert missing == []
+
+
+def test_dashboard_club_aliases_resolve_to_local_assets():
+    for league_key, aliases in CLUB_CREST_ALIASES.items():
+        assert all(club_crest_path(team, league_key) for team in aliases)
+
+
 def test_forecast_standings_are_emitted_as_an_html_table(monkeypatch):
     rendered: list[str] = []
     monkeypatch.setattr(
@@ -143,6 +182,8 @@ def test_redundancy_warnings_and_league_gating():
     assert len(warnings) == 2
     assert LEAGUES["premier_league"].operational
     assert not LEAGUES["la_liga"].operational
+    assert "Understat" in LEAGUES["la_liga"].status
+    assert "not a dashboard pipeline failure" in LEAGUES["la_liga"].status
 
 
 def test_invalid_or_empty_configuration_is_rejected():
@@ -153,3 +194,24 @@ def test_invalid_or_empty_configuration_is_rejected():
             transfer_features=(),
             include_promoted=False,
         )
+
+
+def test_predictor_guidance_uses_readable_labels_and_definitions():
+    assert _predictor_label("Curr_Avg_xG") == "Current: Expected goals per match"
+    assert _predictor_label("Prev_Total_Points") == "Previous season final points"
+    assert "shot quality" in _predictor_definition("Curr_Avg_xG")
+    assert "lower division" in _predictor_definition("Promoted")
+
+
+def test_missing_fee_counts_are_not_selectable_transfer_predictors(reference_data):
+    transfer_features = eligible_feature_groups(reference_data)["transfer"]
+    assert "Missing_In_Fees_Count" not in transfer_features
+    assert "Missing_Out_Fees_Count" not in transfer_features
+    stale_cached_features = (
+        *transfer_features,
+        "Missing_In_Fees_Count",
+        "Missing_Out_Fees_Count",
+    )
+    available = _available_transfer_features(stale_cached_features)
+    assert "Missing_In_Fees_Count" not in available
+    assert "Missing_Out_Fees_Count" not in available
