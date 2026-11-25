@@ -141,6 +141,7 @@ def test_forecast_standings_are_emitted_as_an_html_table(monkeypatch):
     assert "<table" in rendered[0]
     assert "<thead>" in rendered[0]
     assert "<tbody>" in rendered[0]
+    assert "Forecast MP" in rendered[0]
     assert "</table>" in rendered[0]
 
 

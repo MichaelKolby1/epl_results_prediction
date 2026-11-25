@@ -38,7 +38,7 @@ def _forecast_table(
 ) -> None:
     header = (
         '<thead><tr>'
-        '<th>Rank</th><th>Club</th><th>MP</th><th>Pred. Pts</th>'
+        '<th>Rank</th><th>Club</th><th>Forecast MP</th><th>Pred. Pts</th>'
         '<th>Actual Pts</th><th>Actual Rank</th><th>Rank Δ</th>'
         '</tr></thead>'
     )
@@ -126,8 +126,9 @@ def render(
         predictions = predictions.sort_values("Predicted_Position")
     _forecast_table(predictions, observed_matches, config.training.league_key)
     st.caption(
-        "Predicted and actual positions use points ordering with club name as a deterministic "
-        "tie-break; official league tie-break rules are not modeled."
+        "Teams are ranked by points. When clubs have the same number of points, the "
+        "dashboard orders them alphabetically because goal difference and other official "
+        "league tie-breakers are not modeled."
     )
 
     st.markdown("### Forecast accuracy")
