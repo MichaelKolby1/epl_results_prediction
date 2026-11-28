@@ -95,17 +95,10 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`.
 
 ### Component-Specific Environments
 
-Install only the dashboard and core modeling package:
+Install the lean dashboard demo environment:
 
 ```powershell
-python -m pip install -e ".[dashboard]"
-```
-
-For a deployment host, install the equivalent lean environment from the dedicated
-dependency file:
-
-```powershell
-python -m pip install -r requirements-deploy.txt
+python -m pip install -r soccer_app\requirements.txt
 ```
 
 Install only the notebook dependencies:
@@ -132,23 +125,7 @@ streamlit run soccer_app/streamlit_app.py
 The first request for a configuration fits and caches the corresponding dataset and
 model. Later requests reuse cached results when the complete training configuration is
 unchanged. Cached datasets and models are bounded to 24 configurations and expire after
-six hours to prevent unrestricted memory growth on a shared deployment.
-
-## Deployment Readiness
-
-The dashboard is designed to run from the repository root with the bundled Premier
-League data snapshot. Before publishing a revision:
-
-1. Create a clean Python 3.10+ environment and install `requirements-deploy.txt`.
-2. Install the test extra with `python -m pip install -e ".[test]"`.
-3. Run `python -m pytest -q` and confirm that the Streamlit smoke test passes.
-4. Launch `streamlit run soccer_app/streamlit_app.py` and review the desktop, tablet,
-   and mobile layouts in a browser.
-5. Commit every required source file and local visual asset before deploying that commit.
-
-Configure the hosting service to run `streamlit run soccer_app/streamlit_app.py` and to
-install `requirements-deploy.txt`. The app does not require secrets or a live external
-API for its validated Premier League workflow.
+six hours to prevent unrestricted memory growth in a shared runtime.
 
 ## Run the Notebooks
 
@@ -195,6 +172,7 @@ epl_results_prediction/
 |-- soccer_app/                  Streamlit dashboard and local visual assets
 |   |-- pages/                   Forecast, team, comparison, and diagnostics pages
 |   |-- configuration.py        Landing page and model configuration workflow
+|   |-- requirements.txt        Lean dashboard demo environment
 |   |-- services.py             Cached data and model services
 |   `-- streamlit_app.py         Application entry point and page navigation
 |-- src/
@@ -223,7 +201,8 @@ python -m pytest -q
 
 The tests cover data merging, configurable match windows, season-grouped folds, predictor
 sets, reference Elastic Net performance, feature-contribution reconstruction,
-redundancy warnings, league gating, and local visual assets.
+redundancy warnings, league gating, local visual assets, and an end-to-end Streamlit
+workflow that runs the default model and opens every results page.
 
 ## Known Limitations
 
