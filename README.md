@@ -1,5 +1,7 @@
 # Soccer Forecasting Dashboard - European Football Forecasting & Analytics
 
+[Open the live European Football Forecasting dashboard](https://european-football-forecasting.streamlit.app/)
+
 The Soccer Forecasting Dashboard is an end-to-end football forecasting project developed for ISyE 4031
 Regression and Forecasting. It combines reproducible data preparation, exploratory
 analysis, regularized regression research, nonlinear benchmark models, statistical
