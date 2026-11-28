@@ -23,7 +23,7 @@ from soccer_app.configuration import (  # noqa: E402
     initialize_state,
     render as render_configuration,
 )
-from soccer_app.pages import (  # noqa: E402
+from soccer_app.views import (  # noqa: E402
     league_forecast,
     model_comparison,
     statistical_diagnostics,

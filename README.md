@@ -170,7 +170,7 @@ workbooks. The supplied merged workbook supports the validated default configura
 ```text
 epl_results_prediction/
 |-- soccer_app/                  Streamlit dashboard and local visual assets
-|   |-- pages/                   Forecast, team, comparison, and diagnostics pages
+|   |-- views/                   Forecast, team, comparison, and diagnostics views
 |   |-- configuration.py        Landing page and model configuration workflow
 |   |-- requirements.txt        Lean dashboard demo environment
 |   |-- services.py             Cached data and model services

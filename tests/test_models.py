@@ -15,7 +15,7 @@ from soccer_app.configuration import (
     _predictor_definition,
     _predictor_label,
 )
-from soccer_app.pages.league_forecast import _forecast_table
+from soccer_app.views.league_forecast import _forecast_table
 from soccer_app.styles import PLOTLY_CONFIG, style_figure
 from soccer_models.config import (
     DEFAULT_TRAINING_CONFIG,
@@ -122,7 +122,7 @@ def test_dashboard_club_aliases_resolve_to_local_assets():
 def test_forecast_standings_are_emitted_as_an_html_table(monkeypatch):
     rendered: list[str] = []
     monkeypatch.setattr(
-        "soccer_app.pages.league_forecast.st.html", rendered.append
+        "soccer_app.views.league_forecast.st.html", rendered.append
     )
     predictions = pd.DataFrame(
         [
