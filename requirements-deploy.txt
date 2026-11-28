@@ -1,0 +1,11 @@
+# Lean production environment for the Streamlit dashboard.
+-e .[dashboard]
+
+# Prevent unreviewed major-version upgrades in the hosted environment.
+numpy<3
+pandas<4
+scikit-learn<2
+scipy<2
+statsmodels<1
+streamlit<2
+plotly<8

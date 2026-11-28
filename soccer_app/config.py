@@ -2,7 +2,7 @@
 
 APP_NAME = "European Football Forecasting & Analytics"
 APP_SUBTITLE = "European Football Forecasting & Analytics"
-APP_CODENAME = "Name TBD"
+APP_CODENAME = "Soccer Forecasting Dashboard"
 APP_ICON = "⚽"
 
 COLORS = {

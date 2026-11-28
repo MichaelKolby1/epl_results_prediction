@@ -12,7 +12,12 @@ from soccer_models.config import DashboardConfig, LEAGUES, season_label
 from soccer_models.training import ModelResult
 
 from soccer_app.assets import club_crest_path, image_data_uri, league_logo_path
-from soccer_app.components import configuration_chips, metric_cards, page_header
+from soccer_app.components import (
+    configuration_chips,
+    evaluation_set_label,
+    metric_cards,
+    page_header,
+)
 from soccer_app.config import COLORS
 from soccer_app.styles import PLOTLY_CONFIG, style_figure
 
@@ -26,8 +31,8 @@ def _league_hero(league_key: str, league_name: str, season: int) -> None:
     )
     st.html(
         f'<div class="league-hero">{logo_html}'
-        f'<div><h2>{escape(league_name)}</h2><p>{season_label(season)} forecast</p></div>'
-        '</div>'
+        f"<div><h2>{escape(league_name)}</h2><p>{season_label(season)} Performance Forecast</p></div>"
+        "</div>"
     )
 
 
@@ -37,10 +42,10 @@ def _forecast_table(
     league_key: str,
 ) -> None:
     header = (
-        '<thead><tr>'
-        '<th>Rank</th><th>Club</th><th>Forecast MP</th><th>Pred. Pts</th>'
-        '<th>Actual Pts</th><th>Actual Rank</th><th>Rank Δ</th>'
-        '</tr></thead>'
+        "<thead><tr>"
+        "<th>Rank</th><th>Club</th><th>Forecast MP</th><th>Pred. Pts</th>"
+        "<th>Actual Pts</th><th>Actual Rank</th><th>Rank Δ</th>"
+        "</tr></thead>"
     )
     rows: list[str] = []
     for row in predictions.itertuples():
@@ -53,15 +58,15 @@ def _forecast_table(
         position_difference = int(row.Position_Difference)
         delta = "—" if position_difference == 0 else f"{position_difference:+d}"
         rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td class="forecast-rank">{int(row.Predicted_Position)}</td>'
             f'<td><div class="forecast-team">{crest_html}<span>{escape(row.Team)}</span></div></td>'
-            f'<td>{observed_matches}</td>'
+            f"<td>{observed_matches}</td>"
             f'<td class="forecast-points">{row.Predicted_Final_Points:.1f}</td>'
-            f'<td>{row.EOS_Total_Points:.0f}</td>'
-            f'<td>{int(row.Actual_Position)}</td>'
-            f'<td>{delta}</td>'
-            f'</tr>'
+            f"<td>{row.EOS_Total_Points:.0f}</td>"
+            f"<td>{int(row.Actual_Position)}</td>"
+            f"<td>{delta}</td>"
+            f"</tr>"
         )
     st.html(
         f'<div class="forecast-table-wrap"><table class="forecast-table">'
@@ -82,7 +87,7 @@ def render(
     available_seasons = sorted(result.all_predictions["Season"].unique())
     default_index = available_seasons.index(config.evaluation_season)
     season = st.selectbox(
-        "Forecast season",
+        "Performance Season",
         available_seasons,
         index=default_index,
         format_func=season_label,
@@ -98,14 +103,22 @@ def render(
     metrics = result.all_season_metrics.loc[
         result.all_season_metrics["Season"].eq(season)
     ].iloc[0]
-    evaluation_set = predictions["Evaluation_Set"].iat[0]
+    evaluation_set = evaluation_set_label(predictions["Evaluation_Set"].iat[0])
     observed_matches = config.training.current_window
 
     metric_cards(
         [
             ("Mean squared error", f"{metrics['MSE']:.2f}", "Lower is better"),
-            ("Mean absolute error", f"{metrics['MAE']:.2f} pts", "Average absolute points difference"),
-            ("Within 10 points", f"{metrics['Within_10_Pct']:.0f}%", "Share of clubs forecast within 10 final points"),
+            (
+                "Mean absolute error",
+                f"{metrics['MAE']:.2f} pts",
+                "Average absolute points difference",
+            ),
+            (
+                "Within 10 points",
+                f"{metrics['Within_10_Pct']:.0f}%",
+                "Share of clubs forecast within 10 final points",
+            ),
         ]
     )
     st.caption(
@@ -113,9 +126,9 @@ def render(
         f"{observed_matches} matches."
     )
 
-    st.markdown("### Forecast standings")
+    st.markdown("### Forecast Standings")
     sort_label = st.segmented_control(
-        "Table order",
+        "Table Order",
         ["Predicted standings", "Actual standings"],
         default="Predicted standings",
         label_visibility="collapsed",
@@ -131,16 +144,22 @@ def render(
         "league tie-breakers are not modeled."
     )
 
-    st.markdown("### Forecast accuracy")
+    st.markdown("### Forecast Accuracy")
     left, right = st.columns(2)
-    minimum = min(
-        predictions["EOS_Total_Points"].min(),
-        predictions["Predicted_Final_Points"].min(),
-    ) - 3
-    maximum = max(
-        predictions["EOS_Total_Points"].max(),
-        predictions["Predicted_Final_Points"].max(),
-    ) + 3
+    minimum = (
+        min(
+            predictions["EOS_Total_Points"].min(),
+            predictions["Predicted_Final_Points"].min(),
+        )
+        - 3
+    )
+    maximum = (
+        max(
+            predictions["EOS_Total_Points"].max(),
+            predictions["Predicted_Final_Points"].max(),
+        )
+        + 3
+    )
     scatter = px.scatter(
         predictions,
         x="EOS_Total_Points",
@@ -151,7 +170,7 @@ def render(
             "Predicted_Final_Points": "Predicted final points",
         },
         color_discrete_sequence=[COLORS["blue"]],
-        title="Actual vs. predicted final points",
+        title="Actual vs. Predicted Final Points",
     )
     scatter.add_trace(
         go.Scatter(
@@ -164,24 +183,30 @@ def render(
     )
     scatter.update_xaxes(range=[minimum, maximum])
     scatter.update_yaxes(range=[minimum, maximum])
-    left.plotly_chart(
-        style_figure(scatter, 520), width="stretch", config=PLOTLY_CONFIG
-    )
+    left.plotly_chart(style_figure(scatter, 480), width="stretch", config=PLOTLY_CONFIG)
 
     bar_data = predictions.sort_values("EOS_Total_Points")
     grouped = go.Figure()
     grouped.add_bar(
-        y=bar_data["Team"], x=bar_data["EOS_Total_Points"],
-        name="Actual", orientation="h", marker_color=COLORS["blue"]
+        y=bar_data["Team"],
+        x=bar_data["EOS_Total_Points"],
+        name="Actual",
+        orientation="h",
+        marker_color=COLORS["blue"],
     )
     grouped.add_bar(
-        y=bar_data["Team"], x=bar_data["Predicted_Final_Points"],
-        name="Predicted", orientation="h", marker_color=COLORS["green"]
+        y=bar_data["Team"],
+        x=bar_data["Predicted_Final_Points"],
+        name="Predicted",
+        orientation="h",
+        marker_color=COLORS["green"],
     )
     grouped.update_layout(
-        title="Club final-points comparison", barmode="group",
-        xaxis_title="Final points", yaxis_title=None
+        title="Club Final-Points Comparison",
+        barmode="group",
+        xaxis_title="Final points",
+        yaxis_title=None,
     )
     right.plotly_chart(
-        style_figure(grouped, 620), width="stretch", config=PLOTLY_CONFIG
+        style_figure(grouped, 560), width="stretch", config=PLOTLY_CONFIG
     )

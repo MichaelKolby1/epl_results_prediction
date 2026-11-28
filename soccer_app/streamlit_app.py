@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 
@@ -36,6 +37,9 @@ from soccer_app.services import (  # noqa: E402
 from soccer_app.styles import apply_app_styles  # noqa: E402
 
 
+LOGGER = logging.getLogger(__name__)
+
+
 st.set_page_config(
     page_title=APP_NAME,
     page_icon=APP_ICON,
@@ -44,7 +48,17 @@ st.set_page_config(
 )
 apply_app_styles()
 
-feature_groups = static_feature_groups()
+try:
+    feature_groups = static_feature_groups()
+except Exception:
+    LOGGER.exception("Unable to load the dashboard's bundled modeling data.")
+    st.error(
+        "The dashboard could not load its bundled Premier League modeling data. "
+        "Please refresh the page. If the problem continues, contact the dashboard "
+        "maintainer."
+    )
+    st.stop()
+
 initialize_state()
 
 PAGE_OPTIONS = (
@@ -69,9 +83,23 @@ if not active_league.operational:
     )
     st.stop()
 
-with st.spinner("Loading cached features and tuned model…"):
-    active_data = get_dataset(active_config.training)
-    active_result = get_model_result(active_config.training)
+try:
+    with st.spinner("Loading cached features and tuned model…"):
+        active_data = get_dataset(active_config.training)
+        active_result = get_model_result(active_config.training)
+except Exception:
+    LOGGER.exception("Unable to prepare the selected dashboard model configuration.")
+    st.error(
+        "The selected model could not be prepared. Return to Model Configuration, "
+        "adjust the settings, and try again. If the problem continues, contact the "
+        "dashboard maintainer."
+    )
+    if st.button("Return to Model Configuration", type="primary"):
+        st.session_state["active_page"] = "Model Configuration"
+        st.session_state["model_has_run"] = False
+        st.rerun()
+    app_footer()
+    st.stop()
 
 if st.session_state.get("active_page") not in PAGE_OPTIONS:
     st.session_state["active_page"] = "Model Configuration"

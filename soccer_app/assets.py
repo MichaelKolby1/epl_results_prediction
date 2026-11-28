@@ -12,6 +12,7 @@ import unicodedata
 
 ASSET_ROOT = Path(__file__).resolve().parent / "assets"
 PREMIER_LEAGUE_ASSETS = ASSET_ROOT / "premier_league"
+GENERATED_ASSETS = ASSET_ROOT / "generated"
 LEAGUE_ASSET_FOLDERS = {
     "premier_league": "premier_league",
     "la_liga": "la_liga",
@@ -155,11 +156,47 @@ def _normalized_club_name(value: str) -> str:
     plain = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
     tokens = re.findall(r"[a-z0-9]+", plain.lower())
     ignored = {
-        "1", "04", "05", "07", "98", "1899", "1907", "1909", "1913",
-        "1919", "1936", "ac", "acf", "afc", "as", "bc", "ca", "cd",
-        "cf", "cfc", "fc", "fsv", "rc", "rcd", "sc", "sd", "sm",
-        "spvgg", "ss", "ssc", "sv", "tsg", "uc", "ud", "us", "vfb",
-        "vfl", "calcio", "club", "football", "sporting",
+        "1",
+        "04",
+        "05",
+        "07",
+        "98",
+        "1899",
+        "1907",
+        "1909",
+        "1913",
+        "1919",
+        "1936",
+        "ac",
+        "acf",
+        "afc",
+        "as",
+        "bc",
+        "ca",
+        "cd",
+        "cf",
+        "cfc",
+        "fc",
+        "fsv",
+        "rc",
+        "rcd",
+        "sc",
+        "sd",
+        "sm",
+        "spvgg",
+        "ss",
+        "ssc",
+        "sv",
+        "tsg",
+        "uc",
+        "ud",
+        "us",
+        "vfb",
+        "vfl",
+        "calcio",
+        "club",
+        "football",
+        "sporting",
     }
     return "".join(token for token in tokens if token not in ignored)
 
@@ -200,6 +237,16 @@ def club_crest_path(team: str, league_key: str = "premier_league") -> Path | Non
 
 @lru_cache(maxsize=None)
 def image_data_uri(path: Path) -> str:
-    mime_type = "image/svg+xml" if path.suffix.lower() == ".svg" else "image/png"
+    mime_type = {
+        ".svg": "image/svg+xml",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }.get(path.suffix.lower(), "application/octet-stream")
     encoded = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:{mime_type};base64,{encoded}"
+
+
+def generated_asset_path(filename: str) -> Path | None:
+    """Return a generated presentation asset stored with the application."""
+    path = GENERATED_ASSETS / filename
+    return path if path.exists() else None

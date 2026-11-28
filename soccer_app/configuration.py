@@ -21,8 +21,9 @@ from soccer_models.config import (
     season_label,
 )
 
-from .assets import image_data_uri, league_logo_path
+from .assets import generated_asset_path, image_data_uri, league_logo_path
 from .components import page_header
+from .config import APP_CODENAME
 
 
 DEFAULT_FEATURE_SET = "Default predictor set"
@@ -232,7 +233,7 @@ def _feature_selector(
     defaults: tuple[str, ...],
 ) -> None:
     with st.expander(title, expanded=False):
-        with st.popover("View predictor definitions"):
+        with st.popover("View Predictor Definitions"):
             for option in options:
                 st.markdown(
                     f"**{_predictor_label(option)}**  \n"
@@ -283,10 +284,12 @@ def _render_league_coverage() -> None:
                 f'alt="{escape(league.display_name)} competition logo">'
             )
         status_class = "league-ready" if league.operational else "league-roadmap"
-        status = "Available" if league.operational else "External match data unavailable"
+        status = (
+            "Available" if league.operational else "External match data unavailable"
+        )
         cards.append(
             f'<div class="league-card">{logo_html}'
-            f'<strong>{escape(league.display_name)}</strong>'
+            f"<strong>{escape(league.display_name)}</strong>"
             f'<span class="{status_class}">{escape(status)}</span></div>'
         )
     st.html(f'<div class="league-grid">{"".join(cards)}</div>')
@@ -299,10 +302,10 @@ def _render_dashboard_overview() -> None:
           <p>
             Build and evaluate regularized regression models that forecast each club's
             final league points and expected finishing position. Choose the competition,
-            forecast season, modeling method, and football predictors before running the model.
+            performance season, regression algorithm, and football predictors before running the model.
           </p>
           <div class="dashboard-overview-grid">
-            <div><strong>1. Configure</strong><span>Select a league, season, model, and predictors.</span></div>
+            <div><strong>1. Configure</strong><span>Select a league, performance season, algorithm, and predictors.</span></div>
             <div><strong>2. Run</strong><span>Train the model with season-aware validation.</span></div>
             <div><strong>3. Explore</strong><span>Review league forecasts, clubs, comparisons, and diagnostics.</span></div>
           </div>
@@ -361,14 +364,23 @@ def _render_summary(
     )
     rows = (
         ("Forecast target", "Final league points and predicted position"),
-        ("Selected model", model_name),
-        ("Feature set", feature_set),
+        ("Regression algorithm", model_name),
+        ("Predictor set", feature_set),
         ("Selected predictors", str(predictor_count)),
-        ("Evaluation", "Season-grouped validation + test seasons"),
+        (
+            "Match windows",
+            (
+                f"{configuration.training.current_window} current / "
+                f"{configuration.training.previous_window} previous"
+                if configuration is not None
+                else "10 current / 10 previous"
+            ),
+        ),
+        ("Evaluation design", "Season-grouped validation + test seasons"),
     )
     rows_html = "".join(
         f'<div class="summary-row"><span>{escape(label)}</span>'
-        f'<strong>{escape(value)}</strong></div>'
+        f"<strong>{escape(value)}</strong></div>"
         for label, value in rows
     )
     if not league_operational:
@@ -401,32 +413,54 @@ def _render_summary(
 
 def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
     initialize_state()
-    page_header(
-        "European Football Forecasting & Analytics",
-        "Create data-driven end-of-season forecasts for Europe's major football leagues.",
-        eyebrow="Name TBD",
-    )
+    configuration_art = generated_asset_path("model_configuration_stadium.webp")
+    if configuration_art is not None:
+        st.html(
+            f'<section class="configuration-title-hero" '
+            f"style=\"--configuration-art: url('{image_data_uri(configuration_art)}')\" "
+            f'role="img" aria-label="Floodlit football stadium at night">'
+            f"<div><span>{escape(APP_CODENAME)}</span>"
+            f"<h1>European Football Forecasting &amp; Analytics</h1>"
+            f"<p>Create data-driven end-of-season forecasts for Europe's major football (soccer) leagues.</p>"
+            f"</div></section>"
+        )
+    else:
+        page_header(
+            "European Football Forecasting & Analytics",
+            "Create data-driven end-of-season forecasts for Europe's major football (soccer) leagues.",
+            eyebrow=APP_CODENAME,
+        )
     _render_dashboard_overview()
 
-    st.markdown("#### League coverage")
+    st.markdown("#### League Coverage")
     _render_league_coverage()
 
     workspace, summary = st.columns([2, 1], gap="large")
     configuration: DashboardConfig | None = None
     with workspace:
         with st.container(border=True):
-            st.markdown("### Model configuration")
+            st.markdown("### Model Configuration")
             st.html(
-                '<p class="configuration-defaults"><strong>Default modeling setup:</strong> '
-                'Premier League forecast using Elastic Net regression, the default predictor '
-                'set, the first 10 matches of the forecast season, and the final 10 matches '
-                'of the previous season.</p>'
+                '<div class="configuration-guide">'
+                "<strong>How to Configure and Run a Model</strong>"
+                "<ol>"
+                "<li>Choose the league, performance season, and regression algorithm.</li>"
+                "<li>Adjust the current- and previous-season match windows if desired.</li>"
+                "<li>Apply a predictor set, or add and remove individual predictors below.</li>"
+                "<li>Review the summary, then select <b>Run Model</b>.</li>"
+                "</ol></div>"
+            )
+            st.html(
+                '<p class="configuration-defaults"><strong>Default Modeling Setup:</strong> '
+                "Premier League forecast using Elastic Net regression, the default predictor "
+                "set, the first 10 matches of the performance season, and the final 10 matches "
+                "of the previous season.</p>"
             )
 
             league_keys = list(LEAGUES)
             primary_columns = st.columns(3)
             primary_columns[0].selectbox(
-                "Football league",
+                "Football League",
                 league_keys,
                 format_func=lambda key: (
                     LEAGUES[key].display_name
@@ -440,14 +474,17 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 persist_state="session",
             )
             primary_columns[1].selectbox(
-                "Forecast season",
+                "Performance Season",
                 MODEL_SEASONS,
                 format_func=season_label,
                 key="evaluation_season",
                 persist_state="session",
             )
             primary_columns[2].selectbox(
-                "Regression algorithm", ALGORITHMS, key="algorithm", persist_state="session"
+                "Regression Algorithm",
+                ALGORITHMS,
+                key="algorithm",
+                persist_state="session",
             )
 
             selected_league = LEAGUES[st.session_state["league_key"]]
@@ -459,31 +496,35 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                     "available from the verified local data snapshot."
                 )
 
-            st.markdown("#### Match windows")
+            st.markdown("#### Match Windows")
             st.caption(
-                "The current-season window uses the first N matches and determines when "
-                "the forecast is made. The previous-season window uses the final N "
-                "matches of the prior season. The 10/10 default therefore uses the "
-                "first 10 current-season matches and the last 10 previous-season matches."
+                "Each match-window value determines how many matches are used to form "
+                "that season's predictors."
             )
             window_columns = st.columns(2)
             window_columns[0].slider(
-                "Current-season match window", 5, 20, key="current_window",
+                "Current-Season Window (Matches)",
+                5,
+                20,
+                key="current_window",
                 persist_state="session",
             )
             window_columns[1].slider(
-                "Previous-season match window", 5, 20, key="previous_window",
+                "Previous-Season Window (Matches)",
+                5,
+                20,
+                key="previous_window",
                 persist_state="session",
             )
 
-            st.markdown("#### Predictor configuration")
+            st.markdown("#### Predictor Configuration")
             st.html(
-                '<p class="configuration-instructions">Apply a predefined predictor set, '
-                'or directly edit any predictor group to create your own modeling configuration.</p>'
+                '<p class="configuration-instructions">Select a predefined predictor set and '
+                "choose <strong>Apply</strong>, or directly add and remove predictors below.</p>"
             )
             preset_columns = st.columns([3, 1], vertical_alignment="bottom")
             preset_columns[0].selectbox(
-                "Feature set",
+                "Predictor Set",
                 tuple(FEATURE_SET_OPTIONS),
                 key="feature_set_selector",
                 persist_state="session",
@@ -505,19 +546,19 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 if feature in transfer_options
             ]
             _feature_selector(
-                "Current-season performance",
+                "Current-Season Performance",
                 "current_features",
                 feature_groups["current"],
                 DEFAULT_CURRENT_FEATURES,
             )
             _feature_selector(
-                "Previous-season performance",
+                "Previous-Season Performance",
                 "previous_features",
                 previous_options,
                 previous_defaults,
             )
             _feature_selector(
-                "Summer transfer activity",
+                "Summer Transfer Activity",
                 "transfer_features",
                 transfer_options,
                 DEFAULT_TRANSFER_FEATURES,
@@ -540,7 +581,7 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 and configuration is not None
                 and configuration == st.session_state["active_dashboard_config"]
             )
-            st.markdown("### Configuration summary")
+            st.markdown("### Configuration Summary")
             _render_summary(
                 configuration,
                 is_active_configuration,
@@ -561,11 +602,7 @@ def render(feature_groups: dict[str, tuple[str, ...]]) -> None:
                 ),
                 width="stretch",
                 key="run_model_action",
-                help=(
-                    None
-                    if selected_league.operational
-                    else selected_league.status
-                ),
+                help=(None if selected_league.operational else selected_league.status),
             ):
                 st.session_state["active_dashboard_config"] = configuration
                 st.session_state["active_feature_set_label"] = st.session_state[

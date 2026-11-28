@@ -27,13 +27,13 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
     )
     configuration_chips(config)
     residual_tab, normality_tab, dependence_tab, correlation_tab = st.tabs(
-        ["Residual form", "Normality", "Dependence", "Correlation"]
+        ["Residual Form", "Normality", "Dependence", "Correlation"]
     )
     with residual_tab:
         st.html(
             """
             <section class="diagnostic-guidance">
-              <strong>Residual form guidance</strong>
+              <strong>Residual Form Guidance</strong>
               <p>Evaluates linearity, zero conditional error mean, and homoscedasticity.</p>
               <ul>
                 <li>Predictors are standardized inside each training fold.</li>
@@ -44,12 +44,12 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
             """
         )
         st.plotly_chart(
-            style_figure(residuals_vs_fitted(result, include_lowess=True), 520),
+            style_figure(residuals_vs_fitted(result, include_lowess=True), 470),
             width="stretch",
             config=PLOTLY_CONFIG,
         )
         st.plotly_chart(
-            style_figure(residual_histogram(result), 430),
+            style_figure(residual_histogram(result), 390),
             width="stretch",
             config=PLOTLY_CONFIG,
         )
@@ -58,7 +58,7 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
         st.html(
             """
             <section class="diagnostic-guidance">
-              <strong>Normality guidance</strong>
+              <strong>Normality Guidance</strong>
               <p>Evaluates whether residual quantiles broadly resemble a normal distribution.</p>
               <ul>
                 <li>Residuals come from out-of-fold development predictions.</li>
@@ -70,7 +70,7 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
             """
         )
         st.plotly_chart(
-            style_figure(qq_plot(result), 540),
+            style_figure(qq_plot(result), 480),
             width="stretch",
             config=PLOTLY_CONFIG,
         )
@@ -79,7 +79,7 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
         st.html(
             """
             <section class="diagnostic-guidance">
-              <strong>Dependence guidance</strong>
+              <strong>Dependence Guidance</strong>
               <p>Evaluates temporal shifts and potential persistence in club-specific errors.</p>
               <ul>
                 <li>Validation is season-grouped but not strictly chronological.</li>
@@ -92,12 +92,12 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
         )
         left, right = st.columns(2)
         left.plotly_chart(
-            style_figure(residuals_by_season(result), 500),
+            style_figure(residuals_by_season(result), 460),
             width="stretch",
             config=PLOTLY_CONFIG,
         )
         right.plotly_chart(
-            style_figure(lagged_residuals(result), 500),
+            style_figure(lagged_residuals(result), 460),
             width="stretch",
             config=PLOTLY_CONFIG,
         )
@@ -106,7 +106,7 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
         st.html(
             """
             <section class="diagnostic-guidance">
-              <strong>Correlation guidance</strong>
+              <strong>Correlation Guidance</strong>
               <p>Evaluates multicollinearity among the active predictors.</p>
               <ul>
                 <li>Predictors are standardized inside each training fold.</li>
@@ -119,7 +119,7 @@ def render(config: DashboardConfig, result: ModelResult, data: pd.DataFrame) -> 
         )
         development = data.loc[data["Season"].isin(DEVELOPMENT_SEASONS)]
         st.plotly_chart(
-            style_figure(correlation_heatmap(development, result.features), 760),
+            style_figure(correlation_heatmap(development, result.features), 680),
             width="stretch",
             config=PLOTLY_CONFIG,
         )

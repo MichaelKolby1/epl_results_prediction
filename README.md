@@ -1,6 +1,6 @@
 # Soccer Forecasting Dashboard - European Football Forecasting & Analytics
 
-The Soccer Forecasting Dashboard (name TBD) is an end-to-end football forecasting project developed for ISyE 4031
+The Soccer Forecasting Dashboard is an end-to-end football forecasting project developed for ISyE 4031
 Regression and Forecasting. It combines reproducible data preparation, exploratory
 analysis, regularized regression research, nonlinear benchmark models, statistical
 diagnostics, and an interactive Streamlit dashboard for presenting model results.
@@ -101,6 +101,13 @@ Install only the dashboard and core modeling package:
 python -m pip install -e ".[dashboard]"
 ```
 
+For a deployment host, install the equivalent lean environment from the dedicated
+dependency file:
+
+```powershell
+python -m pip install -r requirements-deploy.txt
+```
+
 Install only the notebook dependencies:
 
 ```powershell
@@ -124,7 +131,24 @@ streamlit run soccer_app/streamlit_app.py
 
 The first request for a configuration fits and caches the corresponding dataset and
 model. Later requests reuse cached results when the complete training configuration is
-unchanged.
+unchanged. Cached datasets and models are bounded to 24 configurations and expire after
+six hours to prevent unrestricted memory growth on a shared deployment.
+
+## Deployment Readiness
+
+The dashboard is designed to run from the repository root with the bundled Premier
+League data snapshot. Before publishing a revision:
+
+1. Create a clean Python 3.10+ environment and install `requirements-deploy.txt`.
+2. Install the test extra with `python -m pip install -e ".[test]"`.
+3. Run `python -m pytest -q` and confirm that the Streamlit smoke test passes.
+4. Launch `streamlit run soccer_app/streamlit_app.py` and review the desktop, tablet,
+   and mobile layouts in a browser.
+5. Commit every required source file and local visual asset before deploying that commit.
+
+Configure the hosting service to run `streamlit run soccer_app/streamlit_app.py` and to
+install `requirements-deploy.txt`. The app does not require secrets or a live external
+API for its validated Premier League workflow.
 
 ## Run the Notebooks
 

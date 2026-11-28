@@ -18,12 +18,20 @@ from soccer_models.data import (
 from soccer_models.training import ModelResult, train_model
 
 
+MODEL_CACHE_TTL_SECONDS = 6 * 60 * 60
+MODEL_CACHE_MAX_ENTRIES = 24
+
+
 @st.cache_data(show_spinner=False)
 def static_feature_groups() -> dict[str, tuple[str, ...]]:
     return dict(eligible_feature_groups(load_static_modeling_dataset()))
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(
+    show_spinner=False,
+    ttl=MODEL_CACHE_TTL_SECONDS,
+    max_entries=MODEL_CACHE_MAX_ENTRIES,
+)
 def cached_dataset(
     config: TrainingConfig,
     signatures: tuple[tuple[str, int, int], ...],
@@ -36,7 +44,11 @@ def get_dataset(config: TrainingConfig) -> pd.DataFrame:
     return cached_dataset(config, source_signatures(config))
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(
+    show_spinner=False,
+    ttl=MODEL_CACHE_TTL_SECONDS,
+    max_entries=MODEL_CACHE_MAX_ENTRIES,
+)
 def cached_model(
     config: TrainingConfig,
     signatures: tuple[tuple[str, int, int], ...],

@@ -32,13 +32,22 @@ def configuration_chips(config: DashboardConfig) -> None:
         season_label(config.evaluation_season),
         training.algorithm,
         f"{len(training.model_features)} predictors",
-        f"Current {training.current_window} matches",
-        f"Previous {training.previous_window} matches",
+        f"Current window: {training.current_window} matches",
+        f"Previous window: {training.previous_window} matches",
     ]
     html = "".join(
         f'<span class="config-chip">{escape(str(chip))}</span>' for chip in chips
     )
     st.markdown(html, unsafe_allow_html=True)
+
+
+def evaluation_set_label(value: str) -> str:
+    """Return a concise user-facing label for a prediction's evaluation source."""
+    labels = {
+        "Test": "Test",
+        "Season-held-out development": "Development Validation",
+    }
+    return labels.get(value, value.replace("_", " ").title())
 
 
 def metric_cards(items: Iterable[tuple[str, str, str | None]]) -> None:
@@ -51,7 +60,7 @@ def metric_cards(items: Iterable[tuple[str, str, str | None]]) -> None:
 def app_footer() -> None:
     st.divider()
     st.caption(
-        f"{APP_CODENAME} prototype · {APP_SUBTITLE} · Forecast positions use points "
+        f"{APP_CODENAME} · {APP_SUBTITLE} · Forecast positions use points "
         "ordering and do not model official tie-break procedures. Club and league marks "
         "are shown for identification only; no endorsement is implied."
     )

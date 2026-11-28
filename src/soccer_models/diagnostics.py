@@ -46,7 +46,7 @@ def residuals_vs_fitted(result: ModelResult, include_lowess: bool = True) -> go.
                 line={"color": RED, "width": 3},
             )
         )
-    figure.update_layout(title="Out-of-fold residuals vs. fitted values")
+    figure.update_layout(title="Out-of-Fold Residuals vs. Fitted Values")
     return figure
 
 
@@ -80,7 +80,7 @@ def qq_plot(result: ModelResult) -> go.Figure:
         )
     )
     figure.update_layout(
-        title="Normal Q-Q plot",
+        title="Normal Q-Q Plot",
         xaxis_title="Theoretical normal quantiles",
         yaxis_title="Ordered residuals",
     )
@@ -97,7 +97,7 @@ def correlation_heatmap(data: pd.DataFrame, features: tuple[str, ...]) -> go.Fig
         aspect="auto",
         labels={"color": "Pearson correlation"},
     )
-    figure.update_layout(title="Selected predictor correlations - development data")
+    figure.update_layout(title="Selected Predictor Correlations - Development Data")
     figure.update_xaxes(tickangle=55)
     return figure
 
@@ -125,7 +125,7 @@ def residuals_by_season(result: ModelResult) -> go.Figure:
         )
     )
     figure.add_hline(y=0, line_dash="dash", line_color="#64748b")
-    figure.update_layout(title="Out-of-fold residual distributions by season")
+    figure.update_layout(title="Out-of-Fold Residual Distributions by Season")
     return figure
 
 
@@ -149,7 +149,7 @@ def lagged_residuals(result: ModelResult) -> go.Figure:
     figure.add_hline(y=0, line_dash="dash", line_color="#64748b")
     figure.add_vline(x=0, line_dash="dash", line_color="#64748b")
     figure.update_layout(
-        title=f"Within-club consecutive-season residuals ({len(lagged)} pairs)"
+        title=f"Within-Club Consecutive-Season Residuals ({len(lagged)} Pairs)"
     )
     return figure
 
@@ -163,7 +163,7 @@ def residual_histogram(result: ModelResult) -> go.Figure:
         labels={"Residual": "Residual (actual - predicted)"},
     )
     figure.add_vline(x=0, line_dash="dash", line_color="#64748b")
-    figure.update_layout(title="Out-of-fold residual distribution")
+    figure.update_layout(title="Out-of-Fold Residual Distribution")
     return figure
 
 
@@ -185,7 +185,7 @@ def coefficient_figure(result: ModelResult) -> go.Figure:
     )
     figure.add_vline(x=0, line_color="#64748b")
     figure.update_layout(
-        title="Standardized regression coefficients",
+        title="Standardized Regression Coefficients",
         xaxis_title="Coefficient",
         yaxis_title=None,
         height=max(450, 28 * len(coefficients)),
