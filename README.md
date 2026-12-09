@@ -2,6 +2,13 @@
 
 [Open the live European Football Forecasting dashboard](https://european-football-forecasting.streamlit.app/)
 
+> **Opening the dashboard:** The app is hosted on Streamlit Community Cloud, which
+> automatically puts apps to sleep after 12 hours without traffic to conserve shared
+> resources. If Streamlit reports that the app is sleeping, select **Yes, get this app
+> back up!** and allow a moment for it to restart. This is expected hosting behavior,
+> not an issue with the forecasting dashboard. See Streamlit's
+> [app-hibernation documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app#app-hibernation).
+
 The Soccer Forecasting Dashboard is an end-to-end football forecasting project developed for ISyE 4031
 Regression and Forecasting. It combines reproducible data preparation, exploratory
 analysis, regularized regression research, nonlinear benchmark models, statistical
@@ -167,6 +174,13 @@ soccer-data-merge `
 Dynamic match-window configurations rebuild club-season features from the bundled raw
 workbooks. The supplied merged workbook supports the validated default configuration.
 
+## Final Project Deliverables
+
+The completed course deliverables are stored together under `project_deliverables/`:
+
+- [Final project report](project_deliverables/Final%20Report.pdf)
+- [Final project presentation](project_deliverables/Project%20Presentation.pptx)
+
 ## Repository Layout
 
 ```text
@@ -188,6 +202,7 @@ epl_results_prediction/
 |   `-- requirements.txt         Notebook-only environment
 |-- data/                        Raw/reference workbooks and league transfer CSVs
 |-- outputs/                     Generated merged datasets
+|-- project_deliverables/        Final project report and presentation
 |-- tests/                       Pipeline and modeling regression tests
 |-- requirements.txt             Complete repository environment
 `-- pyproject.toml               Package metadata and dependency groups
