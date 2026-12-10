@@ -83,6 +83,40 @@ Gradient boosting and a multilayer perceptron are retained as advanced nonlinear
 benchmarks. They help assess whether nonlinear relationships materially improve the
 forecast, but they are not the primary dashboard models.
 
+## Final Project Deliverables
+
+The completed course deliverables are stored together under `project_deliverables/`:
+
+- [Final project report](project_deliverables/Final%20Report.pdf)
+- [Final project presentation](project_deliverables/Project%20Presentation.pptx)
+
+## Repository Layout
+
+```text
+epl_results_prediction/
+|-- soccer_app/                  Streamlit dashboard and local visual assets
+|   |-- views/                   Forecast, team, comparison, and diagnostics views
+|   |-- configuration.py        Landing page and model configuration workflow
+|   |-- requirements.txt        Lean dashboard demo environment
+|   |-- services.py             Cached data and model services
+|   `-- streamlit_app.py         Application entry point and page navigation
+|-- src/
+|   |-- soccer_data/             Reusable collection and feature-building pipeline
+|   `-- soccer_models/           Training, forecasting, and diagnostic utilities
+|-- notebooks/
+|   |-- data_prep_and_eda/       Data collection, merge, and exploratory analysis
+|   |-- primary_models/          Baseline, regularized models, tests, and diagnostics
+|   |-- additional_models/       Gradient boosting and MLP benchmarks
+|   |-- README.md                Notebook installation and execution guide
+|   `-- requirements.txt         Notebook-only environment
+|-- data/                        Raw/reference workbooks and league transfer CSVs
+|-- outputs/                     Generated merged datasets
+|-- project_deliverables/        Final project report and presentation
+|-- tests/                       Pipeline and modeling regression tests
+|-- requirements.txt             Complete repository environment
+`-- pyproject.toml               Package metadata and dependency groups
+```
+
 ## Installation
 
 Python 3.10 or newer is required.
@@ -174,40 +208,6 @@ soccer-data-merge `
 Dynamic match-window configurations rebuild club-season features from the bundled raw
 workbooks. The supplied merged workbook supports the validated default configuration.
 
-## Final Project Deliverables
-
-The completed course deliverables are stored together under `project_deliverables/`:
-
-- [Final project report](project_deliverables/Final%20Report.pdf)
-- [Final project presentation](project_deliverables/Project%20Presentation.pptx)
-
-## Repository Layout
-
-```text
-epl_results_prediction/
-|-- soccer_app/                  Streamlit dashboard and local visual assets
-|   |-- views/                   Forecast, team, comparison, and diagnostics views
-|   |-- configuration.py        Landing page and model configuration workflow
-|   |-- requirements.txt        Lean dashboard demo environment
-|   |-- services.py             Cached data and model services
-|   `-- streamlit_app.py         Application entry point and page navigation
-|-- src/
-|   |-- soccer_data/             Reusable collection and feature-building pipeline
-|   `-- soccer_models/           Training, forecasting, and diagnostic utilities
-|-- notebooks/
-|   |-- data_prep_and_eda/       Data collection, merge, and exploratory analysis
-|   |-- primary_models/          Baseline, regularized models, tests, and diagnostics
-|   |-- additional_models/       Gradient boosting and MLP benchmarks
-|   |-- README.md                Notebook installation and execution guide
-|   `-- requirements.txt         Notebook-only environment
-|-- data/                        Raw/reference workbooks and league transfer CSVs
-|-- outputs/                     Generated merged datasets
-|-- project_deliverables/        Final project report and presentation
-|-- tests/                       Pipeline and modeling regression tests
-|-- requirements.txt             Complete repository environment
-`-- pyproject.toml               Package metadata and dependency groups
-```
-
 ## Testing
 
 Run the automated regression suite from the repository root:
@@ -242,3 +242,9 @@ endorsement.
   `understatapi` or the prepared workbook.
 - Transfer records: [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data),
   organized by league and season and derived from Transfermarkt.
+
+## AI Use Disclosure
+
+Generative AI tools were used to assist with code development, debugging, documentation,
+and dashboard design. The project team reviewed and validated the resulting code,
+analysis, modeling decisions, and final deliverables.
